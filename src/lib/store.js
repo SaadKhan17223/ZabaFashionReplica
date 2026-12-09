@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import { persist, createJSONStorage } from 'zustand/middleware'
 import { buildSeed } from './seed'
 import { DEFAULT_VARIANT } from './config'
+import { getVariant } from './variants'
 
 // localStorage can be missing or throw (private mode, sandboxed frames).
 const mem = {}
@@ -24,6 +25,7 @@ export const useUI = create(persist((set) => ({
   quick: null, // product id open in quick view
   tryOn: null, // product id open in try-on
   query: '', // full-results search term
+  quickVariant: null,
   peek: 0, // bump to show the basket peek
   toasts: [],
   set: (p) => set(p),
@@ -83,9 +85,12 @@ export const useDB = create(persist((set, get) => ({
       products: s.products.map((p) => {
         const lines = o.items.filter((l) => l.productId === p.id)
         if (!lines.length) return p
-        const stock = { ...p.stock }
-        lines.forEach((l) => { stock[l.size] = Math.max(0, (stock[l.size] ?? 0) - l.qty) })
-        return { ...p, stock }
+        const dec = (stock, l) => ({ ...stock, [l.size]: Math.max(0, (stock?.[l.size] ?? 0) - l.qty) })
+        if (p.variants?.length) {
+          const variants = p.variants.map((v) => lines.filter((l) => (l.variantId || p.variants[0].id) === v.id).reduce((vv, l) => ({ ...vv, stock: dec(vv.stock, l) }), v))
+          return { ...p, variants, stock: variants[0].stock }
+        }
+        return { ...p, stock: lines.reduce(dec, p.stock) }
       }),
     }))
     return order
@@ -101,18 +106,20 @@ export const useDB = create(persist((set, get) => ({
   markMail: (id) => set((s) => ({ mail: s.mail.map((m) => (m.id === id ? { ...m, read: true } : m)) })),
   saveSettings: (patch) => set((s) => ({ settings: { ...s.settings, ...patch } })),
 }), {
-  name: 'zaba.db.v2', storage, version: 1,
+  name: 'zaba.db.v3', storage, version: 1,
   partialize: ({ categories, groups, products, reviews, orders, users, mail, settings }) => ({ categories, groups, products, reviews, orders, users, mail, settings }),
 }))
 
 /* ---------------- Cart ---------------- */
 export const useCart = create(persist((set, get) => ({
   lines: [], coupon: null, last: null,
-  add: (productId, size, qty = 1) => {
-    const key = `${productId}|${size}`
+  add: (productId, size, qty = 1, variantId = null) => {
+    const p = useDB.getState().products.find((x) => x.id === productId)
+    const vid = getVariant(p, variantId)?.id || 'default'
+    const key = `${productId}|${vid}|${size}`
     set((s) => {
       const ex = s.lines.find((l) => l.key === key)
-      const lines = ex ? s.lines.map((l) => (l.key === key ? { ...l, qty: Math.min(9, l.qty + qty) } : l)) : [...s.lines, { key, productId, size, qty, at: Date.now() }]
+      const lines = ex ? s.lines.map((l) => (l.key === key ? { ...l, qty: Math.min(9, l.qty + qty) } : l)) : [...s.lines, { key, productId, variantId: vid, size, qty, at: Date.now() }]
       return { lines, last: key }
     })
     useUI.setState((u) => ({ peek: u.peek + 1 }))
@@ -121,7 +128,7 @@ export const useCart = create(persist((set, get) => ({
   remove: (key) => set((s) => ({ lines: s.lines.filter((l) => l.key !== key) })),
   clear: () => set({ lines: [], coupon: null }),
   setCoupon: (c) => set({ coupon: c }),
-}), { name: 'zaba.cart.v2', storage, partialize: (s) => ({ lines: s.lines, coupon: s.coupon }) }))
+}), { name: 'zaba.cart.v3', storage, partialize: (s) => ({ lines: s.lines, coupon: s.coupon }) }))
 
 /* ---------------- Session + wishlist ---------------- */
 export const useAuth = create(persist((set) => ({
@@ -135,7 +142,10 @@ export const useAuth = create(persist((set) => ({
 /* ---------------- Selectors ---------------- */
 export const priceOf = (p) => p?.price || 0
 export function cartTotals(lines, products, settings, coupon) {
-  const items = lines.map((l) => ({ ...l, product: products.find((p) => p.id === l.productId) })).filter((l) => l.product)
+  const items = lines.map((l) => {
+    const product = products.find((p) => p.id === l.productId)
+    return { ...l, product, variant: product && getVariant(product, l.variantId) }
+  }).filter((l) => l.product)
   const subtotal = items.reduce((a, l) => a + l.product.price * l.qty, 0)
   const discount = coupon ? Math.round((subtotal * coupon.pct) / 100) : 0
   const shipping = subtotal - discount >= settings.freeShippingOver || subtotal === 0 ? 0 : settings.shippingFee
