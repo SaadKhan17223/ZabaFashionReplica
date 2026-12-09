@@ -95,6 +95,7 @@ export function Header() {
     return () => removeEventListener('keydown', k)
   }, [])
   useEffect(() => setMega(null), [route])
+  useEffect(() => { const h = () => { clearTimeout(timer.current); setMega(null) }; addEventListener('hashchange', h); return () => removeEventListener('hashchange', h) }, [])
   const v = ui.variant
   const over = route === 'home' && !scrolled && !mega && v === 'atelier'
   const openMega = (id) => { clearTimeout(timer.current); setMega(id) }

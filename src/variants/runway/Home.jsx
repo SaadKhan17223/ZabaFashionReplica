@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { ArrowUpRight, Zap, Search } from 'lucide-react'
 import ProductCard from '../../components/ProductCard'
 import { ProductImage } from '../../components/ui'
-import { Rail, byImg, useCountdown, pad, Reveal } from '../shared'
+import { Rail, byImg, useCountdown, pad, Reveal, RevealImg } from '../shared'
 import { useRoute, useUI } from '../../lib/store'
 import { useCatalog } from '../../lib/catalog'
 import { useMoney } from '../../lib/money'
@@ -80,7 +80,7 @@ export default function Home() {
         <div className="flex items-end justify-between mb-6"><h2 className="text-4xl sm:text-5xl font-black uppercase" style={{ fontStretch: '110%' }}>Shop the edit</h2>
           <button className="btn btn-ghost !rounded-full" onClick={() => go('shop')}>All products <ArrowUpRight size={16} /></button></div>
         <div className="grid grid-cols-2 md:grid-cols-4 auto-rows-[200px] sm:auto-rows-[250px] gap-3">
-          {[['dresses', 'm:d09-1', 'row-span-2'], ['denim-w', 'm:wj07-1', ''], ['tees-m', 'm:mt01-1', ''], ['heels', 'shoes-6', ''], ['beanies', 'm:c07-1', 'row-span-2'], ['tops', 'm:wt12-1', 'col-span-2 md:col-span-1'], ['denim-m', 'm:mj06-1', 'md:col-span-2'], ['sneakers', 'm:g-shoe-1', '']].map(([id, img, span]) => {
+          {[['dresses', 'm:d09-1', 'row-span-2'], ['denim-w', 'm:wj07-1', ''], ['tees-m', 'm:mt01-1', ''], ['heels', 'shoes-6', ''], ['beanies', 'm:c07-1', 'row-span-2'], ['tops', 'm:wt12-1', 'col-span-2 md:col-span-1'], ['denim-m', 'm:mj06-1', 'md:col-span-2'], ['sneakers', 'm:g-shoe-midnight-1', '']].map(([id, img, span]) => {
             const c = C.cats.find((x) => x.id === id)
             return (
               <button key={id} onClick={() => go('shop', id)} className={`group relative rounded-[22px] overflow-hidden text-start bg-card ${span}`}>
@@ -136,7 +136,7 @@ export default function Home() {
         {[['m:mt08-2', 'Men', 'Heavyweight tees from Rs 1,990', 'men'], ['m:wj11-2', 'Denim', 'Seven fits. One perfect pair.', 'denim-w']].map(([img, h, sub, to]) => (
           <Reveal key={h}>
             <button onClick={() => go('shop', to)} className="group relative w-full aspect-[4/5] sm:aspect-[5/6] rounded-[24px] overflow-hidden text-start">
-              <ProductImage k={img} alt="" className="[&_img]:duration-700 [&_img]:group-hover:scale-105" />
+              <RevealImg className="absolute inset-0"><ProductImage k={img} alt="" className="[&_img]:duration-700 [&_img]:group-hover:scale-105" /></RevealImg>
               <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/5 to-transparent" />
               <div className="absolute bottom-0 inset-x-0 p-6 sm:p-9 text-white">
                 <div className="text-5xl sm:text-7xl font-black uppercase leading-none" style={{ fontStretch: '120%' }}>{h}</div>

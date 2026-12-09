@@ -20,7 +20,7 @@ ${BRAND.name} · ${BRAND.city}<br>${BRAND.phone} · ${BRAND.email}<br>Need help?
 export function invoiceEmail(order, logoUrl) {
   const m = (v) => fmt(v, order.currency, order.rates)
   const rows = order.items.map((l) => `<tr>
-<td style="padding:10px 0;border-bottom:1px solid #eee;font-size:14px">${esc(l.name)}<br><span style="color:#8a8378;font-size:12px">SKU ${esc(l.sku)} · Size ${esc(l.size)}</span></td>
+<td style="padding:10px 0;border-bottom:1px solid #eee;font-size:14px">${esc(l.name)}<br><span style="color:#8a8378;font-size:12px">SKU ${esc(l.sku)}${l.color ? ` · ${esc(l.color)}` : ''} · Size ${esc(l.size)}</span></td>
 <td align="center" style="padding:10px 0;border-bottom:1px solid #eee;font-size:14px">${l.qty}</td>
 <td align="right" style="padding:10px 0;border-bottom:1px solid #eee;font-size:14px;white-space:nowrap">${m(l.price * l.qty)}</td></tr>`).join('')
   const a = order.address

@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { ArrowRight, ChevronLeft, ChevronRight, Copy, Check, Truck, MessageCircle, Flame, Star, Banknote, RotateCcw } from 'lucide-react'
 import ProductCard from '../../components/ProductCard'
 import { ProductImage, Stars } from '../../components/ui'
-import { useSlides, useCountdown, pad, byImg, Reveal } from '../shared'
+import { useSlides, useCountdown, pad, byImg, Reveal, RevealImg } from '../shared'
 import { useDB, useRoute, useUI } from '../../lib/store'
 import { useCatalog } from '../../lib/catalog'
 import { useMoney } from '../../lib/money'
@@ -143,7 +143,7 @@ export default function Home() {
         {[['m:d14-1', 'Beach days', 'Slip dresses, sandals & shades', 'dresses'], ['m:wj11-1', 'Denim edit', 'Seven fits, endless outfits', 'denim-w'], ['m:c08-1', 'Knit & cosy', 'Beanies for cooler evenings', 'beanies']].map(([img, h, sub, to], k) => (
           <Reveal key={h} delay={k * 90}>
             <button onClick={() => go('shop', to)} className="group relative w-full aspect-[4/5] rounded-[28px] overflow-hidden text-start">
-              <ProductImage k={img} alt="" className="[&_img]:duration-700 [&_img]:group-hover:scale-105" />
+              <RevealImg delay={k * 120} className="absolute inset-0"><ProductImage k={img} alt="" className="[&_img]:duration-700 [&_img]:group-hover:scale-105" /></RevealImg>
               <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent" />
               <div className="absolute bottom-0 inset-x-0 p-6 text-white"><div className="font-display text-3xl">{h}</div><div className="text-white/80 text-sm mt-1">{sub}</div>
                 <span className="mt-4 inline-flex items-center gap-2 h-10 px-4 rounded-full bg-white text-[#2a1d15] text-sm font-semibold group-hover:gap-3 transition-all">Explore <ArrowRight size={15} className="rtl:rotate-180" /></span></div>

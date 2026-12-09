@@ -105,7 +105,7 @@ export function OrderCard({ order }) {
           {order.items.map((l, i) => (
             <li key={i} className="flex gap-3 items-center text-sm">
               <div className="relative h-16 w-12 bg-card rounded-md shrink-0 overflow-hidden"><ProductImage k={l.image} alt="" /></div>
-              <div className="flex-1">{l.name}<div className="text-muted">{t('size')} {l.size} × {l.qty}</div></div>
+              <div className="flex-1">{l.name}<div className="text-muted">{l.color ? `${l.color} · ` : ''}{t('size')} {l.size} × {l.qty}</div></div>
             </li>
           ))}
         </ul>

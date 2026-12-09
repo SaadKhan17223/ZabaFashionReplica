@@ -5,6 +5,7 @@ import { cartTotals, useCart, useDB, useRoute, useUI } from '../lib/store'
 import { useCatalog } from '../lib/catalog'
 import { useMoney } from '../lib/money'
 import { useT } from '../lib/i18n'
+import { getVariant, productArg } from '../lib/variants'
 
 export function CartDrawer() {
   const t = useT()
@@ -56,20 +57,20 @@ export function CartDrawer() {
           <ul className="px-5">
             {tot.items.map((l) => (
               <li key={l.key} className={`flex gap-4 py-4 border-b border-line transition-all duration-300 ${gone === l.key ? 'opacity-0 -translate-x-6' : 'animate-[slidein_.35s_ease]'}`}>
-                <button className="relative h-28 w-[84px] shrink-0 overflow-hidden rounded-[calc(var(--r)*.6+2px)] bg-card" onClick={() => { close(); go('product', l.product.id) }} aria-label={C.name(l.product)}>
-                  <ProductImage k={l.product.images[0]} alt="" />
+                <button className="relative h-28 w-[84px] shrink-0 overflow-hidden rounded-[calc(var(--r)*.6+2px)] bg-card" onClick={() => { close(); go('product', productArg(l.product.id, l.variant.id)) }} aria-label={C.name(l.product)}>
+                  <ProductImage k={l.variant.images[0]} alt="" />
                 </button>
                 <div className="flex-1 min-w-0 flex flex-col">
                   <div className="flex justify-between gap-2">
-                    <button className="font-medium leading-snug line-clamp-2 text-start" onClick={() => { close(); go('product', l.product.id) }}>{C.name(l.product)}</button>
+                    <button className="font-medium leading-snug line-clamp-2 text-start" onClick={() => { close(); go('product', productArg(l.product.id, l.variant.id)) }}>{C.name(l.product)}</button>
                     <button onClick={() => removeIt(l)} className="h-8 w-8 -mt-1 -me-2 grid place-items-center text-muted hover:text-ink shrink-0 rounded-full hover:bg-card" aria-label="Remove"><X size={16} /></button>
                   </div>
-                  <div className="text-sm text-muted mt-0.5">{l.product.colors?.[0]?.name} · {t('size')} {l.size}</div>
+                  <div className="text-sm text-muted mt-0.5 flex items-center gap-1.5"><span className="h-3 w-3 rounded-full border border-black/15 shrink-0" style={{ background: l.variant.hex }} />{l.variant.name} · {t('size')} {l.size}</div>
                   <div className="flex items-center justify-between mt-auto pt-2">
                     <div className="flex items-center border border-line rounded-full h-9">
                       <button className="h-9 w-9 grid place-items-center" onClick={() => (l.qty === 1 ? removeIt(l) : setQty(l.key, l.qty - 1))} aria-label="Decrease"><Minus size={14} /></button>
                       <span className="w-5 text-center text-sm tabular-nums">{l.qty}</span>
-                      <button className="h-9 w-9 grid place-items-center" onClick={() => setQty(l.key, l.qty + 1)} aria-label="Increase"><Plus size={14} /></button>
+                      <button className="h-9 w-9 grid place-items-center disabled:opacity-30" disabled={l.qty >= Math.min(9, l.variant.stock?.[l.size] ?? 9)} onClick={() => setQty(l.key, l.qty + 1)} aria-label="Increase"><Plus size={14} /></button>
                     </div>
                     <div className="text-end"><div className="price font-semibold">{money(l.product.price * l.qty)}</div>{l.product.compareAt && <div className="price text-xs text-muted line-through">{money(l.product.compareAt * l.qty)}</div>}</div>
                   </div>
@@ -119,6 +120,7 @@ export function BasketPeek() {
   }, [peek])
   const line = lines.find((l) => l.key === last)
   const p = line && products.find((x) => x.id === line.productId)
+  const pv = p && getVariant(p, line.variantId)
   const count = lines.reduce((a, l) => a + l.qty, 0)
   if (!show || !p || panel === 'cart') return null
   return (
@@ -127,8 +129,8 @@ export function BasketPeek() {
       <div className="flex items-center justify-between text-sm font-semibold"><span className="flex items-center gap-2 text-emerald-600"><span className="h-5 w-5 rounded-full bg-emerald-600 text-white grid place-items-center text-[11px]">✓</span>Added to your bag</span>
         <button onClick={() => setShow(false)} className="h-8 w-8 grid place-items-center rounded-full hover:bg-card" aria-label="Close"><X size={16} /></button></div>
       <div className="flex gap-3 mt-3">
-        <div className="relative h-24 w-[72px] shrink-0 overflow-hidden rounded-[calc(var(--r)*.6+2px)] bg-card"><ProductImage k={p.images[0]} alt="" /></div>
-        <div className="min-w-0 text-sm"><div className="font-medium line-clamp-2">{C.name(p)}</div><div className="text-muted mt-0.5">Size {line.size} · Qty {line.qty}</div><div className="price font-semibold mt-1">{money(p.price)}</div></div>
+        <div className="relative h-24 w-[72px] shrink-0 overflow-hidden rounded-[calc(var(--r)*.6+2px)] bg-card"><ProductImage k={pv.images[0]} alt="" /></div>
+        <div className="min-w-0 text-sm"><div className="font-medium line-clamp-2">{C.name(p)}</div><div className="text-muted mt-0.5">{pv.name} · Size {line.size} · Qty {line.qty}</div><div className="price font-semibold mt-1">{money(p.price)}</div></div>
       </div>
       <div className="grid grid-cols-2 gap-2 mt-4">
         <button className="btn btn-ghost !min-h-11 text-sm" onClick={() => { setShow(false); open('cart') }}>View bag ({count})</button>

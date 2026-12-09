@@ -4,6 +4,7 @@ import { Drawer, Modal, ProductImage, Stars, parseKey, imgSrc } from './ui'
 import Reviews from './Reviews'
 import ProductCard, { flyToBasket } from './ProductCard'
 import { useAuth, useCart, useRoute, useUI } from '../lib/store'
+import { variantsOf, getVariant, variantStock, parseProductArg, productArg } from '../lib/variants'
 import { useCatalog } from '../lib/catalog'
 import { useMoney } from '../lib/money'
 import { useT, loc } from '../lib/i18n'
@@ -45,9 +46,9 @@ export function Gallery({ images, alt, compact = false }) {
         </div>
       )}
       <div className="relative">
-        <div ref={track} onScroll={onScroll} className="snap-x-row rounded-[var(--r)] overflow-x-auto" style={{ scrollbarWidth: 'none' }}>
+        <div ref={track} onScroll={onScroll} className="snap-x-row rounded-[var(--r)] overflow-x-auto animate-[galfade_.45s_ease]" style={{ scrollbarWidth: 'none' }}>
           {images.map((k, n) => (
-            <div key={k + n} className="relative w-full aspect-[3/4] bg-card cursor-zoom-in" onPointerMove={n === i ? onMove : undefined} onPointerLeave={() => setZoom(null)} onClick={() => !compact && setFull(true)}>
+            <div key={k + n} {...(n === i ? { 'data-active': true } : {})} className="relative w-full aspect-[3/4] bg-card cursor-zoom-in" onPointerMove={n === i ? onMove : undefined} onPointerLeave={() => setZoom(null)} onClick={() => !compact && setFull(true)}>
               <ProductImage k={k} alt={`${alt} — ${label(k, n)}`} eager={n === 0} sizes="(max-width:768px) 100vw, 50vw" />
               {zoom && n === i && (
                 <div className="absolute inset-0 pointer-events-none hidden md:block bg-no-repeat bg-card"
@@ -67,6 +68,16 @@ export function Gallery({ images, alt, compact = false }) {
           </>
         )}
       </div>
+      {!compact && images.length > 1 && (
+        <div className="md:hidden flex gap-2 overflow-x-auto no-scrollbar -mt-1" aria-label="Choose image">
+          {images.map((k, n) => (
+            <button key={k + n} onClick={() => goTo(n)} aria-label={label(k, n)} aria-current={n === i}
+              className={`relative h-20 w-16 shrink-0 overflow-hidden rounded-[calc(var(--r)*.5)] border-2 ${n === i ? 'border-ink' : 'border-transparent opacity-60'}`}>
+              <ProductImage k={k} alt="" />
+            </button>
+          ))}
+        </div>
+      )}
       {full && (
         <div className="fixed inset-0 z-[90] bg-black/95 flex flex-col" role="dialog" aria-label="Image viewer" onClick={() => setFull(false)}>
           <div className="flex justify-end p-3"><button className="h-11 w-11 grid place-items-center rounded-full text-white hover:bg-white/10" aria-label="Close"><X size={22} /></button></div>
@@ -131,7 +142,7 @@ function eta(city) {
 }
 
 /* ---------------- Buy box (shared by page + quick view) ---------------- */
-function BuyBox({ p, compact, onDone }) {
+function BuyBox({ p, v, onVariant, compact, onDone }) {
   const t = useT()
   const money = useMoney()
   const C = useCatalog()
@@ -140,80 +151,96 @@ function BuyBox({ p, compact, onDone }) {
   const go = useRoute((s) => s.go)
   const wish = useAuth((s) => s.wish.includes(p.id))
   const toggleWish = useAuth((s) => s.toggleWish)
+  const variants = variantsOf(p)
   const [size, setSize] = useState(p.sizes.length === 1 ? p.sizes[0] : null)
   const [qty, setQty] = useState(1)
   const [guide, setGuide] = useState(false)
   const [city, setCity] = useState('Karachi')
   const [shake, setShake] = useState(false)
   const [added, setAdded] = useState(false)
+  const [sizeErr, setSizeErr] = useState(false)
   const cat = C.catOf(p)
   const r = C.rating(p.id)
-  const left = size ? p.stock?.[size] ?? 9 : C.stockOf(p)
+  const stockOf = (s) => v.stock?.[s] ?? 0
+  // switching colour keeps the size only if that colour has it
+  useEffect(() => { if (size && stockOf(size) === 0 && p.sizes.length > 1) setSize(null); setQty(1) }, [v.id])
+  const left = size ? stockOf(size) : variantStock(v)
   const off = p.compareAt ? Math.round((1 - p.price / p.compareAt) * 100) : 0
-  const sameCat = C.products.filter((x) => x.category === p.category && x.id !== p.id).slice(0, 5)
+  useEffect(() => { if (size && qty > left) setQty(Math.max(1, left)) }, [size, left])
 
   const addIt = (buy) => {
-    if (!size) { setShake(true); setTimeout(() => setShake(false), 500); useUI.getState().toast(`Please select a ${t('size').toLowerCase()}`, 'err'); return }
-    add(p.id, size, qty)
-    flyToBasket(document.querySelector('[data-main-img] img'))
+    if (!size) { setSizeErr(true); setShake(true); setTimeout(() => setShake(false), 500); return }
+    if (left === 0) return
+    add(p.id, size, qty, v.id)
+    flyToBasket(document.querySelector('[data-main-img] [data-active] img'))
     setAdded(true); setTimeout(() => setAdded(false), 1800)
     if (buy) { onDone?.(); go('checkout') }
   }
   return (
     <div>
-      <div className="flex items-center gap-2 text-xs text-muted">
+      <nav className="flex items-center gap-1.5 text-xs text-muted" aria-label="Breadcrumb">
+        <button className="link-u" onClick={() => { onDone?.(); go('home') }}>Home</button>/
         <button className="link-u" onClick={() => { onDone?.(); go('shop', cat?.group) }}>{C.groups.find((g) => g.id === cat?.group)?.name.en}</button>/
         <button className="link-u" onClick={() => { onDone?.(); go('shop', cat?.id) }}>{C.catName(cat)}</button>
-      </div>
-      <h1 className={`font-display leading-[1.05] mt-2 text-balance ${compact ? 'text-3xl' : 'text-3xl sm:text-[42px]'}`}>{C.name(p)}</h1>
-      <div className="flex items-center gap-3 mt-3 flex-wrap">
+      </nav>
+      <h1 className={`font-display leading-[1.05] mt-2 text-balance ${compact ? 'text-2xl sm:text-3xl' : 'text-[28px] sm:text-[42px]'}`}>{C.name(p)}</h1>
+      <div className="flex items-center gap-x-3 gap-y-2 mt-3 flex-wrap">
         <span className="price text-2xl font-semibold">{money(p.price)}</span>
         {p.compareAt && <><span className="price text-muted line-through">{money(p.compareAt)}</span><span className="text-xs font-bold px-2 py-1 bg-accent text-accent-ink rounded-full">Save {off}%</span></>}
-        <button className="ms-auto flex items-center gap-1.5 text-sm text-muted" onClick={() => document.getElementById('reviews')?.scrollIntoView({ behavior: 'smooth' })}><Stars value={r.avg} size={14} />{r.count}</button>
+        {r.count > 0 && <button className="ms-auto flex items-center gap-1.5 text-sm text-muted" onClick={() => document.getElementById('reviews')?.scrollIntoView({ behavior: 'smooth' })}><Stars value={r.avg} size={14} />{r.avg.toFixed(1)} ({r.count})</button>}
       </div>
-      <p className="text-xs text-muted mt-1">or 3 interest-free payments of <span className="price">{money(Math.round(p.price / 3))}</span></p>
 
       <div className="mt-6">
-        <div className="text-sm"><span className="text-muted">{t('colour')}:</span> <b>{p.colors?.[0]?.name}</b></div>
-        <div className="flex gap-2 mt-2">
-          <span className="h-9 w-9 rounded-full ring-2 ring-ink ring-offset-2 ring-offset-bg" style={{ background: p.colors?.[0]?.hex }} />
-          {sameCat.slice(0, 4).map((x) => <button key={x.id} title={`${C.name(x)} — ${x.colors?.[0]?.name}`} onClick={() => { onDone?.(); go('product', x.id) }} className="h-9 w-9 rounded-full border border-line hover:scale-110 transition" style={{ background: x.colors?.[0]?.hex }} aria-label={C.name(x)} />)}
+        <div className="text-sm"><span className="text-muted">{t('colour')}:</span> <b>{v.name}</b>{variants.length > 1 && <span className="text-muted"> · {variants.length} colours</span>}</div>
+        <div className="flex flex-wrap gap-2.5 mt-2.5" role="radiogroup" aria-label={t('colour')}>
+          {variants.map((x) => {
+            const out = variantStock(x) === 0
+            return (
+              <button key={x.id} role="radio" aria-checked={x.id === v.id} aria-label={`${x.name}${out ? ' (sold out)' : ''}`} title={x.name} onClick={() => onVariant(x.id)}
+                className={`relative h-11 w-11 rounded-full p-[3px] border-2 transition ${x.id === v.id ? 'border-ink' : 'border-transparent hover:border-line'}`}>
+                <span className="block h-full w-full rounded-full border border-black/15" style={{ background: x.hex }} />
+                {out && <span className="absolute inset-0 grid place-items-center"><span className="block w-[70%] h-[2px] bg-ink/70 rotate-45 rounded" /></span>}
+              </button>
+            )
+          })}
         </div>
       </div>
 
       <div className="mt-6">
         <div className="flex items-center justify-between">
           <span className="text-sm"><span className="text-muted">{t('size')}:</span> <b>{size || '—'}</b></span>
-          {p.sizes.length > 1 && <button className="text-sm inline-flex items-center gap-1.5 link-u" onClick={() => setGuide(true)}><Ruler size={15} />Size guide</button>}
+          {p.sizes.length > 1 && <button className="text-sm inline-flex items-center gap-1.5 link-u min-h-9" onClick={() => setGuide(true)}><Ruler size={15} />Size guide</button>}
         </div>
-        <div className={`flex flex-wrap gap-2 mt-2 ${shake ? 'animate-[shake_.4s]' : ''}`}>
-          <style>{'@keyframes shake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}'}</style>
+        <style>{'@keyframes shake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}'}</style>
+        <div className={`flex flex-wrap gap-2 mt-2 ${shake ? 'animate-[shake_.4s]' : ''}`} role="radiogroup" aria-label={t('size')} aria-describedby={sizeErr ? 'size-err' : undefined}>
           {p.sizes.map((s) => {
-            const stock = p.stock?.[s] ?? 1
+            const stock = stockOf(s)
             return (
-              <button key={s} disabled={!stock} aria-pressed={size === s} onClick={() => setSize(s)}
-                className={`relative min-w-[52px] h-12 px-3 rounded-[calc(var(--r)*.5+2px)] border text-sm font-medium transition ${size === s ? 'bg-ink text-bg border-ink' : 'border-line hover:border-ink'} disabled:text-muted disabled:cursor-not-allowed disabled:bg-[linear-gradient(to_top_right,transparent_calc(50%-1px),var(--line),transparent_calc(50%+1px))]`}>
-                {s}{stock > 0 && stock < 3 && <span className="absolute -top-1.5 -end-1.5 h-3 w-3 rounded-full bg-accent" title="Only a few left" />}
+              <button key={s} role="radio" aria-checked={size === s} disabled={!stock} onClick={() => { setSize(s); setSizeErr(false) }}
+                aria-label={`${s}${!stock ? ', sold out' : stock < 3 ? `, only ${stock} left` : ''}`}
+                className={`relative min-w-[52px] h-12 px-3 rounded-[calc(var(--r)*.5+2px)] border text-sm font-medium transition ${size === s ? 'bg-ink text-bg border-ink' : sizeErr ? 'border-red-500' : 'border-line hover:border-ink'} disabled:text-muted disabled:cursor-not-allowed disabled:bg-[linear-gradient(to_top_right,transparent_calc(50%-1px),var(--line),transparent_calc(50%+1px))]`}>
+                {s}{stock > 0 && stock < 3 && <span className="absolute -top-1.5 -end-1.5 h-3 w-3 rounded-full bg-accent border-2 border-bg" />}
               </button>
             )
           })}
         </div>
+        {sizeErr && <div id="size-err" className="text-sm text-red-600 mt-2" role="alert">Please select a size to continue.</div>}
         <div className={`text-sm mt-2 flex items-center gap-2 ${left === 0 ? 'text-red-600' : left < 4 ? 'text-accent' : 'text-emerald-600 dark:text-emerald-400'}`}>
           <span className={`h-2 w-2 rounded-full ${left === 0 ? 'bg-red-600' : left < 4 ? 'bg-accent animate-pulse' : 'bg-emerald-500'}`} />
-          {left === 0 ? t('outStock') : left < 4 ? `Hurry — only ${left} left` : 'In stock, ready to ship'}
+          {left === 0 ? `${v.name}${size ? ` in ${size}` : ''} is sold out` : left < 4 ? `Hurry — only ${left} left${size ? ` in ${size}` : ''}` : 'In stock, ready to ship'}
         </div>
       </div>
 
       <div className="flex gap-2 mt-6">
-        <div className="flex items-center border border-line rounded-[var(--r)] h-13">
-          <button className="h-12 w-11 grid place-items-center" onClick={() => setQty(Math.max(1, qty - 1))} aria-label="Decrease"><Minus size={16} /></button>
-          <span className="w-6 text-center tabular-nums">{qty}</span>
-          <button className="h-12 w-11 grid place-items-center" onClick={() => setQty(Math.min(9, qty + 1))} aria-label="Increase"><Plus size={16} /></button>
+        <div className="flex items-center border border-line rounded-[var(--r)] h-12 shrink-0">
+          <button className="h-12 w-10 sm:w-11 grid place-items-center disabled:opacity-30" disabled={qty <= 1} onClick={() => setQty(Math.max(1, qty - 1))} aria-label="Decrease quantity"><Minus size={16} /></button>
+          <span className="w-6 text-center tabular-nums" aria-live="polite">{qty}</span>
+          <button className="h-12 w-10 sm:w-11 grid place-items-center disabled:opacity-30" disabled={qty >= Math.min(9, left || 9)} onClick={() => setQty(Math.min(9, left || 9, qty + 1))} aria-label="Increase quantity"><Plus size={16} /></button>
         </div>
-        <button className="btn btn-primary flex-1 !min-h-12 relative overflow-hidden" disabled={left === 0} onClick={() => addIt(false)}>
+        <button className="btn btn-primary flex-1 !min-h-12 !px-3" disabled={left === 0} onClick={() => addIt(false)}>
           {added ? <><Check size={18} />Added to bag</> : t('addToBasket')}
         </button>
-        <button className="h-12 w-12 grid place-items-center border border-line rounded-[var(--r)] hover:border-ink" onClick={() => toggleWish(p.id)} aria-pressed={wish} aria-label={t('wishlist')}>
+        <button className="h-12 w-12 shrink-0 grid place-items-center border border-line rounded-[var(--r)] hover:border-ink" onClick={() => { toggleWish(p.id); useUI.getState().toast(wish ? 'Removed from wishlist' : 'Saved to wishlist') }} aria-pressed={wish} aria-label={wish ? 'Remove from wishlist' : 'Save to wishlist'}>
           <Heart size={18} fill={wish ? 'currentColor' : 'none'} className={wish ? 'text-accent' : ''} />
         </button>
       </div>
@@ -222,7 +249,7 @@ function BuyBox({ p, compact, onDone }) {
       <div className="mt-6 rounded-[calc(var(--r)+6px)] bg-card p-4 grid gap-3 text-sm">
         <div className="flex items-start gap-3"><Truck size={18} className="shrink-0 mt-0.5 text-accent" />
           <div>Order today, arrives by <b>{eta(city)}</b> in{' '}
-            <label className="inline-flex items-center gap-1"><MapPin size={13} /><select value={city} onChange={(e) => setCity(e.target.value)} className="bg-transparent underline cursor-pointer">{Object.keys(ETA).map((c) => <option key={c}>{c}</option>)}</select></label>
+            <label className="inline-flex items-center gap-1"><MapPin size={13} /><span className="sr-only">Delivery city</span><select value={city} onChange={(e) => setCity(e.target.value)} className="bg-transparent underline cursor-pointer">{Object.keys(ETA).map((c) => <option key={c}>{c}</option>)}</select></label>
             <div className="text-muted text-xs mt-0.5">Free delivery over Rs 5,000 · Cash on delivery</div></div></div>
         <div className="flex items-center gap-3"><RotateCcw size={18} className="shrink-0 text-accent" />7-day easy returns & exchanges</div>
         <div className="flex items-center gap-3"><ShieldCheck size={18} className="shrink-0 text-accent" />100% original · secure checkout</div>
@@ -230,9 +257,14 @@ function BuyBox({ p, compact, onDone }) {
 
       {!compact && (
         <div className="mt-4">
-          <Accordion title={t('details')} open><p>{loc(p.desc, lang)}</p><ul className="list-disc ps-5 mt-2"><li>SKU: {p.sku}</li><li>Colour: {p.colors?.[0]?.name}</li></ul></Accordion>
+          <Accordion title={t('details')} open><p>{loc(p.desc, lang)}</p></Accordion>
+          <Accordion title="Specifications">
+            <dl className="grid grid-cols-[120px_1fr] gap-y-2">
+              {[['SKU', `${p.sku}-${v.id.toUpperCase()}`], ['Colour', v.name], ['Material', p.fabric], ['Category', C.catName(cat)], ['Sizes', p.sizes.join(', ')], ['Fit', cat?.group === 'shoes' ? 'True to size' : 'Regular — see size guide']].map(([k, val]) => <div key={k} className="contents"><dt className="text-ink/70">{k}</dt><dd className="text-ink">{val}</dd></div>)}
+            </dl>
+          </Accordion>
           <Accordion title="Fabric & care"><p>{p.fabric}.</p><p className="mt-1">Machine wash cold, inside out. Do not tumble dry. Iron on low.</p></Accordion>
-          <Accordion title="Delivery & returns"><p>Karachi next day; other cities 2–4 working days. Free delivery on orders over Rs 5,000, otherwise Rs 250. Returns and exchanges within 7 days, unworn with tags.</p></Accordion>
+          <Accordion title="Delivery & returns"><p>Karachi next working day; other cities 2–4 working days. Free delivery on orders over Rs 5,000, otherwise Rs 250. Returns and exchanges within 7 days, unworn with tags.</p></Accordion>
         </div>
       )}
       <SizeGuide open={guide} onClose={() => setGuide(false)} group={cat?.group} />
@@ -242,47 +274,64 @@ function BuyBox({ p, compact, onDone }) {
 
 /* ---------------- Full product page ---------------- */
 export function ProductPage() {
-  const id = useRoute((s) => s.arg)
+  const arg = useRoute((s) => s.arg)
   const go = useRoute((s) => s.go)
   const variant = useUI((s) => s.variant)
   const C = useCatalog()
   const seen = useAuth((s) => s.seen)
   const recent = useAuth((s) => s.recent)
+  const { id, vid: argVid } = parseProductArg(arg)
   const p = C.all.find((x) => x.id === id)
-  useEffect(() => { if (p) seen(p.id) }, [p?.id])
+  const [vid, setVid] = useState(argVid)
+  useEffect(() => setVid(argVid), [id])
+  const v = getVariant(p, vid)
+  const pick = (x) => {
+    setVid(x)
+    try { history.replaceState(null, '', `#product-${productArg(id, x)}`) } catch { /* sandbox */ }
+  }
+  useEffect(() => {
+    if (!p) return
+    seen(p.id)
+    document.title = `${C.name(p)} — ${v.name} | Zaba Fashions`
+    let ld = document.getElementById('ld-product')
+    if (!ld) { ld = document.createElement('script'); ld.type = 'application/ld+json'; ld.id = 'ld-product'; document.head.appendChild(ld) }
+    const r = C.rating(p.id)
+    ld.textContent = JSON.stringify({ '@context': 'https://schema.org', '@type': 'Product', name: p.name.en, sku: p.sku, color: v.name, description: p.desc?.en, offers: { '@type': 'Offer', priceCurrency: 'PKR', price: p.price, availability: variantStock(v) ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock' }, ...(r.count ? { aggregateRating: { '@type': 'AggregateRating', ratingValue: r.avg.toFixed(1), reviewCount: r.count } } : {}) })
+    return () => { document.getElementById('ld-product')?.remove() }
+  }, [p?.id, v?.id])
   const look = useMemo(() => {
     if (!p) return []
     const g = C.groupOf(p)
     const want = g === 'women' ? ['heels', 'eyewear', 'beanies'] : g === 'men' ? ['sneakers', 'watches', 'beanies'] : ['dresses', 'tops', 'eyewear']
     return want.map((c) => C.products.find((x) => x.category === c && x.id !== p.id)).filter(Boolean)
   }, [p, C])
-  const similar = p ? C.products.filter((x) => x.category === p.category && x.id !== p.id).slice(0, 8) : []
+  const similar = p ? C.products.filter((x) => x.category === p.category && x.id !== p.id).concat(C.products.filter((x) => C.groupOf(x) === C.groupOf(p) && x.category !== p.category)).slice(0, 8) : []
   const recentP = recent.filter((x) => x !== id).map((x) => C.all.find((y) => y.id === x)).filter(Boolean).slice(0, 6)
   const share = async () => {
-    const url = `${location.href.split('#')[0]}#product-${p.id}`
+    const url = `${location.href.split('#')[0]}#product-${productArg(p.id, v.id)}`
     try { await navigator.clipboard.writeText(url); useUI.getState().toast('Link copied') } catch { useUI.getState().toast(url) }
   }
-  if (!p) return <div className="max-w-lg mx-auto px-5 py-24 text-center"><h1 className="font-display text-3xl">Product not found</h1><button className="btn btn-primary mt-6" onClick={() => go('shop')}>Continue shopping</button></div>
+  if (!p) return <div className="max-w-lg mx-auto px-5 py-24 text-center"><h1 className="font-display text-3xl">We couldn’t find that product</h1><p className="text-muted mt-2">It may have sold out or been removed.</p><button className="btn btn-primary mt-6" onClick={() => go('shop')}>Continue shopping</button></div>
   const rail = (title, list) => list.length > 0 && (
     <section className="max-w-[1400px] mx-auto px-4 sm:px-6 py-10">
       <h2 className="font-display text-2xl sm:text-3xl mb-6">{title}</h2>
-      <div className="snap-x-row gap-4">{list.map((x) => <ProductCard key={x.id} p={x} name={C.name(x)} cat={C.catName(C.catOf(x))} rating={C.rating(x.id)} look={variant} className="w-[44vw] sm:w-[30vw] lg:w-[calc(25%-12px)]" />)}</div>
+      <div className="snap-x-row gap-3 sm:gap-4">{list.map((x) => <ProductCard key={x.id} p={x} name={C.name(x)} cat={C.catName(C.catOf(x))} rating={C.rating(x.id)} look={variant} className="w-[44vw] sm:w-[30vw] lg:w-[calc(25%-12px)]" />)}</div>
     </section>
   )
   return (
     <div>
-      <div className="max-w-[1400px] mx-auto px-4 sm:px-6 pt-4 sm:pt-8 grid lg:grid-cols-[1.25fr_1fr] gap-8 lg:gap-14 items-start">
-        <div data-main-img className="lg:sticky lg:top-24"><Gallery images={p.images} alt={C.name(p)} /></div>
-        <div>
-          <BuyBox p={p} />
-          <button onClick={share} className="mt-4 text-sm inline-flex items-center gap-1.5 text-muted hover:text-ink"><Share2 size={15} />Share this product</button>
+      <div className="max-w-[1400px] mx-auto px-4 sm:px-6 pt-4 sm:pt-8 grid lg:grid-cols-[1.25fr_1fr] gap-6 sm:gap-8 lg:gap-14 items-start">
+        <div data-main-img className="lg:sticky lg:top-24 min-w-0"><Gallery key={v.id} images={v.images} alt={`${C.name(p)} — ${v.name}`} /></div>
+        <div className="min-w-0">
+          <BuyBox key={p.id} p={p} v={v} onVariant={pick} />
+          <button onClick={share} className="mt-4 text-sm inline-flex items-center gap-1.5 text-muted hover:text-ink min-h-10"><Share2 size={15} />Share this product</button>
         </div>
       </div>
       {look.length > 0 && (
         <section className="max-w-[1400px] mx-auto px-4 sm:px-6 py-14">
-          <div className="rounded-[calc(var(--r)+10px)] bg-card p-5 sm:p-8 grid md:grid-cols-[1fr_2fr] gap-6 items-center">
+          <div className="rounded-[calc(var(--r)+10px)] bg-card p-4 sm:p-8 grid md:grid-cols-[1fr_2fr] gap-6 items-center">
             <div><div className="text-xs uppercase tracking-[.2em] text-accent">Complete the look</div><h2 className="font-display text-3xl mt-2">Style it with</h2><p className="text-muted mt-2">Hand-picked by our stylists to go with the {C.name(p)}.</p></div>
-            <div className="grid grid-cols-3 gap-3 sm:gap-4">{look.map((x) => <ProductCard key={x.id} p={x} name={C.name(x)} rating={C.rating(x.id)} look={variant} />)}</div>
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">{look.map((x) => <ProductCard key={x.id} p={x} name={C.name(x)} rating={C.rating(x.id)} look={variant} />)}</div>
           </div>
         </section>
       )}
@@ -299,19 +348,23 @@ export function ProductPage() {
 /* ---------------- Quick view (from product cards) ---------------- */
 export default function QuickView() {
   const id = useUI((s) => s.quick)
+  const qv = useUI((s) => s.quickVariant)
   const set = useUI((s) => s.set)
   const go = useRoute((s) => s.go)
   const C = useCatalog()
   const p = C.all.find((x) => x.id === id)
+  const [vid, setVid] = useState(qv)
+  useEffect(() => setVid(qv), [id, qv])
   if (!p) return null
-  const close = () => set({ quick: null })
+  const v = getVariant(p, vid)
+  const close = () => set({ quick: null, quickVariant: null })
   return (
     <Modal open onClose={close} label={C.name(p)} className="max-w-5xl">
       <div className="grid md:grid-cols-2 gap-6 p-4 sm:p-6">
-        <div data-main-img><Gallery images={p.images} alt={C.name(p)} compact /></div>
-        <div className="md:max-h-[80vh] md:overflow-y-auto md:pe-2">
-          <BuyBox p={p} compact onDone={close} />
-          <button className="btn btn-ghost w-full mt-3" onClick={() => { close(); go('product', p.id) }}>View full details</button>
+        <div data-main-img className="min-w-0"><Gallery key={v.id} images={v.images} alt={`${C.name(p)} — ${v.name}`} compact /></div>
+        <div className="md:max-h-[80vh] md:overflow-y-auto md:pe-2 min-w-0">
+          <BuyBox key={p.id} p={p} v={v} onVariant={setVid} compact onDone={close} />
+          <button className="btn btn-ghost w-full mt-3" onClick={() => { close(); go('product', productArg(p.id, v.id)) }}>View full details</button>
         </div>
       </div>
     </Modal>

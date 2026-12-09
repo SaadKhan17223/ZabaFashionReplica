@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react'
 import { ArrowRight, ArrowUpRight, ArrowLeft } from 'lucide-react'
 import ProductCard from '../../components/ProductCard'
 import { ProductImage, Stars } from '../../components/ui'
-import { Rail, useSlides, Hotspots, useAddLook, byImg, Reveal } from '../shared'
+import { Rail, useSlides, Hotspots, useAddLook, byImg, Reveal, RevealImg, useParallax } from '../shared'
 import { useDB, useRoute } from '../../lib/store'
 import { useCatalog } from '../../lib/catalog'
 import { useMoney } from '../../lib/money'
@@ -28,6 +28,8 @@ export default function Home() {
   const strip = useRef(null)
   const avg = reviews.reduce((a, r) => a + r.rating, 0) / Math.max(1, reviews.length)
   const s = SLIDES[S.i]
+  const pxA = useParallax(0.08)
+  const pxB = useParallax(-0.1)
 
   return (
     <div>
@@ -85,7 +87,7 @@ export default function Home() {
           <button className="hidden sm:inline-flex items-center gap-2 text-sm font-semibold tracking-wide uppercase link-u" onClick={() => go('shop')}>View all <ArrowRight size={15} className="rtl:rotate-180" /></button>
         </Reveal>
         <div className="grid grid-cols-2 md:grid-cols-4 md:grid-rows-2 gap-3 sm:gap-4 md:h-[min(78vw,760px)]">
-          {[['women', 'm:d09-1', 'md:row-span-2 md:col-span-2'], ['men', 'm:mt08-1', ''], ['shoes', 'm:g-shoe-1', ''], ['accessories', 'm:c07-1', 'md:col-span-2']].map(([g, img, span], k) => {
+          {[['women', 'm:d09-1', 'md:row-span-2 md:col-span-2'], ['men', 'm:mt08-1', ''], ['shoes', 'm:g-shoe-midnight-1', ''], ['accessories', 'm:c07-1', 'md:col-span-2']].map(([g, img, span], k) => {
             const grp = C.groups.find((x) => x.id === g)
             return (
               <Reveal key={g} delay={k * 80} className={`${span} ${k === 0 ? 'col-span-2 aspect-[4/5] md:aspect-auto' : 'aspect-[3/4] md:aspect-auto'}`}>
@@ -154,8 +156,8 @@ export default function Home() {
           <button className="btn btn-primary mt-8 !px-8" onClick={() => go('shop', 'denim-w')}>Explore denim <ArrowRight size={16} className="rtl:rotate-180" /></button>
         </Reveal>
         <div className="md:col-span-7 relative h-[520px] sm:h-[640px]">
-          <div className="absolute start-0 top-0 w-[62%] h-[88%] overflow-hidden"><ProductImage k="m:wj10-1" alt="" /></div>
-          <div className="absolute end-0 bottom-0 w-[46%] h-[66%] overflow-hidden border-[10px] border-bg shadow-2xl"><ProductImage k="m:wj07-2" alt="" /></div>
+          <div ref={pxA} className="absolute start-0 top-0 w-[62%] h-[88%]"><RevealImg className="absolute inset-0 overflow-hidden"><ProductImage k="m:wj10-1" alt="Barrel-leg jeans" /></RevealImg></div>
+          <div ref={pxB} className="absolute end-0 bottom-0 w-[46%] h-[66%] border-[10px] border-bg shadow-2xl bg-bg"><RevealImg delay={200} className="absolute inset-0 overflow-hidden"><ProductImage k="m:wj07-2" alt="Boyfriend jeans" /></RevealImg></div>
         </div>
       </section>
 

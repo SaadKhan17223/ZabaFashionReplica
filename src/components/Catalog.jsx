@@ -6,6 +6,12 @@ import { useRoute, useUI } from '../lib/store'
 import { useCatalog, search } from '../lib/catalog'
 import { useMoney } from '../lib/money'
 import { useT, loc } from '../lib/i18n'
+import { variantsOf } from '../lib/variants'
+
+// Group shade names into shopper-friendly colour families for filtering.
+const FAMILIES = [['Print', /floral|stripe|daisy|bloom|leopard|polka|rainbow|pastel|multi/i], ['Black', /black|noir|onyx|charcoal|jet|street|^midnight$/i], ['White', /white|ivory|cream|ecru|cloud|snow|oat/i], ['Blue', /blue|navy|wash|ink|indigo|ocean|cobalt|faded/i], ['Pink', /pink|ros|blush|peach|coral|rose|magenta/i], ['Orange', /orange|tangerine|sunset|cognac/i], ['Yellow', /yellow|butter|lemon|sunflower|marigold|gold/i], ['Green', /green|sage|jade|mint|forest|seafoam|teal/i], ['Red', /red|plum|burgundy/i], ['Grey', /grey|gray|stone|smoke|ash|silver|gunmetal|sand/i]]
+const SWATCH = { Black: '#151515', White: '#f4f1ea', Blue: '#5b7fae', Pink: '#eba5a5', Orange: '#f08a48', Yellow: '#f2d05a', Green: '#6bb08f', Red: '#c23b32', Grey: '#9a9a96', Print: 'conic-gradient(#f2a46b,#e88f8f,#9fd3c2,#f5e48f,#f2a46b)' }
+export const family = (name) => FAMILIES.find(([, re]) => re.test(name))?.[0] || name
 
 export default function Catalog() {
   const t = useT()
@@ -34,15 +40,23 @@ export default function Catalog() {
   }, [arg, C, ui.query])
   const top = Math.max(...base.map((p) => p.price), 1000)
   const allSizes = [...new Set(base.flatMap((p) => p.sizes))]
-  const allColors = [...new Map(base.map((p) => [p.colors[0].name, p.colors[0]])).values()].slice(0, 16)
+  // Colour families come from every variant of every product in view.
+  const allColors = useMemo(() => {
+    const m = new Map()
+    base.forEach((p) => variantsOf(p).forEach((v) => { const k = family(v.name); if (!m.has(k)) m.set(k, { name: k, hex: SWATCH[k] || v.hex, n: 0 }); m.get(k).n++ }))
+    return [...m.values()].sort((a, b) => b.n - a.n)
+  }, [base])
+  // the variant that matches the active colour + size filters (shown on the card)
+  const match = (p) => variantsOf(p).find((v) => (!colors.length || colors.includes(family(v.name))) && (!sizes.length || sizes.some((s) => (v.stock?.[s] ?? 0) > 0)))
   const list = useMemo(() => {
-    let l = base.filter((p) => (!max || p.price <= max) && (!sizes.length || p.sizes.some((s) => sizes.includes(s) && (p.stock?.[s] ?? 1) > 0)) && (!colors.length || colors.includes(p.colors[0].name)))
+    let l = base.filter((p) => (!max || p.price <= max) && ((!colors.length && !sizes.length) || match(p)))
     if (sort === 'low') l = [...l].sort((a, b) => a.price - b.price)
     if (sort === 'high') l = [...l].sort((a, b) => b.price - a.price)
     if (sort === 'rating') l = [...l].sort((a, b) => C.rating(b.id).avg - C.rating(a.id).avg)
     if (sort === 'new') l = [...l].sort((a, b) => b.createdAt - a.createdAt)
     return l
   }, [base, max, sizes, colors, sort, C])
+  const hasCF = colors.length > 0
   const title = arg === 'sale' ? t('sale') : arg === 'new' ? t('newArrivals') : arg === 'search' ? `“${ui.query}”` : cat ? C.catName(cat) : group ? loc(group.name, ui.lang) : 'Shop all'
   const banner = cat?.cover || group?.cover || (arg === 'sale' ? 'm:d14-1' : arg === 'new' ? 'm:wj03-1' : 'm:d06-1')
   const siblings = group ? C.cats.filter((c) => c.group === group.id) : C.cats
@@ -60,7 +74,7 @@ export default function Catalog() {
         <div className="flex flex-wrap gap-2">{allColors.map((c) => (
           <button key={c.name} onClick={() => toggle(colors, setColors, c.name)} aria-pressed={colors.includes(c.name)} title={c.name}
             className={`flex items-center gap-2 h-9 ps-1.5 pe-3 rounded-full border text-[13px] ${colors.includes(c.name) ? 'border-ink bg-card' : 'border-line'}`}>
-            <span className="h-6 w-6 rounded-full border border-line" style={{ background: c.hex }} />{c.name}
+            <span className="h-6 w-6 rounded-full border border-black/15" style={{ background: c.hex }} />{c.name}<span className="text-muted text-[11px]">{c.n}</span>
           </button>
         ))}</div>
       </div>
@@ -108,7 +122,7 @@ export default function Catalog() {
           </div>
         </div>
         <div className={`grid grid-cols-2 gap-x-3 sm:gap-x-4 gap-y-10 mt-8 ${dense ? 'md:grid-cols-4 xl:grid-cols-5' : 'md:grid-cols-3 xl:grid-cols-4'}`}>
-          {list.slice(0, n).map((p, i) => <ProductCard key={p.id} p={p} name={C.name(p)} cat={C.catName(C.catOf(p))} rating={C.rating(p.id)} look={ui.variant} eager={i < 4} />)}
+          {list.slice(0, n).map((p, i) => <ProductCard key={p.id} p={p} name={C.name(p)} cat={C.catName(C.catOf(p))} rating={C.rating(p.id)} look={ui.variant} eager={i < 4} variant={hasCF ? match(p)?.id : undefined} />)}
         </div>
         {!list.length && <div className="text-center py-20"><p className="font-display text-2xl">Nothing matches these filters</p><button className="btn btn-ghost mt-4" onClick={() => { setSizes([]); setColors([]); setMax(0) }}>Clear filters</button></div>}
         {n < list.length && (
