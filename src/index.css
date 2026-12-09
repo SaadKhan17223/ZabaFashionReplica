@@ -1,0 +1,100 @@
+@import "tailwindcss" source("../src");
+
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
+
+@theme {
+  --color-bg: var(--bg);
+  --color-bg2: var(--bg2);
+  --color-card: var(--card);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-gold: #c9a24a;
+  --font-display: var(--f-display);
+  --font-body: var(--f-body);
+  --radius-ui: var(--r);
+}
+
+/* ---------- Variant: Atelier (editorial, dark-first, Zaba gold) ---------- */
+:root, [data-variant=atelier] {
+  --f-display: "Bodoni Moda", "Noto Naskh Arabic", Georgia, serif;
+  --f-body: "Manrope", "Noto Naskh Arabic", system-ui, sans-serif;
+  --r: 2px;
+  --bg: #f4f1ec; --bg2: #e9e4dc; --card: #ece7df; --ink: #141210; --muted: #6d665d; --line: #d6cfc4;
+  --accent: #a8822e; --accent-ink: #fff;
+}
+[data-variant=atelier][data-theme=dark] {
+  --bg: #0f0e0c; --bg2: #171512; --card: #1b1916; --ink: #f1ece4; --muted: #9a9286; --line: #2c2924;
+  --accent: #c9a24a; --accent-ink: #120f0a;
+}
+
+/* ---------- Variant: Runway (studio white, kinetic, signal coral) ---------- */
+[data-variant=runway] {
+  --f-display: "Archivo", "Noto Naskh Arabic", system-ui, sans-serif;
+  --f-body: "Archivo", "Noto Naskh Arabic", system-ui, sans-serif;
+  --r: 14px;
+  --bg: #ffffff; --bg2: #f2f2f0; --card: #f4f4f2; --ink: #0b0b0c; --muted: #6b6b70; --line: #e4e4e2;
+  --accent: #ff4d2e; --accent-ink: #fff;
+}
+[data-variant=runway][data-theme=dark] {
+  --bg: #0a0a0b; --bg2: #121214; --card: #17171a; --ink: #f5f5f4; --muted: #8e8e95; --line: #26262a;
+  --accent: #ff5a3c; --accent-ink: #0a0a0b;
+}
+
+/* ---------- Variant: Bazaar (warm, ajrak madder + indigo + gold) ---------- */
+[data-variant=bazaar] {
+  --f-display: "Fraunces", "Noto Naskh Arabic", Georgia, serif;
+  --f-body: "DM Sans", "Noto Naskh Arabic", system-ui, sans-serif;
+  --r: 22px;
+  --bg: #fbf6ee; --bg2: #f3e9da; --card: #f6ecdd; --ink: #231a14; --muted: #7a6a5c; --line: #e6d7c2;
+  --accent: #9b2a1f; --accent-ink: #fff7ec; --indigo: #1f2a5a;
+}
+[data-variant=bazaar][data-theme=dark] {
+  --bg: #15110f; --bg2: #1d1814; --card: #241e19; --ink: #f6ead9; --muted: #b09c88; --line: #3a3029;
+  --accent: #e0644f; --accent-ink: #1a0f0b; --indigo: #8d9be0;
+}
+
+html { background: var(--bg); color: var(--ink); scroll-behavior: smooth; scroll-padding-top: 88px; }
+body { margin: 0; font-family: var(--f-body); background: var(--bg); color: var(--ink); overflow-x: clip; -webkit-font-smoothing: antialiased; }
+* { min-width: 0; }
+[dir=rtl] body { font-family: "Noto Naskh Arabic", var(--f-body); }
+button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+::selection { background: var(--accent); color: var(--accent-ink); }
+
+.font-display { font-family: var(--f-display); }
+.wordmark { font-family: var(--f-display); letter-spacing: .02em; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 44px; padding: 0 1.25rem; border-radius: var(--r); font-weight: 600; transition: transform .15s, background .2s, opacity .2s; }
+.btn:active { transform: scale(.97); }
+.btn-primary { background: var(--ink); color: var(--bg); }
+.btn-accent { background: var(--accent); color: var(--accent-ink); }
+.btn-ghost { border: 1px solid var(--line); }
+.btn-ghost:hover { border-color: var(--ink); }
+.btn:disabled { opacity: .45; pointer-events: none; }
+.field { width: 100%; min-height: 44px; padding: .6rem .8rem; border-radius: calc(var(--r) * .6); background: var(--bg); border: 1px solid var(--line); color: var(--ink); font-size: 16px; }
+.field:focus { outline: none; border-color: var(--ink); }
+.label { font-size: 13px; color: var(--muted); display: block; margin-bottom: 4px; }
+.chip { display: inline-flex; align-items: center; gap: .35rem; min-height: 36px; padding: 0 .9rem; border-radius: 999px; border: 1px solid var(--line); font-size: 14px; white-space: nowrap; }
+.chip[aria-pressed=true] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.no-scrollbar { scrollbar-width: none; } .no-scrollbar::-webkit-scrollbar { display: none; }
+.snap-x-row { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.snap-x-row > * { scroll-snap-align: start; flex: none; }
+.product-shadow { filter: drop-shadow(0 18px 18px rgb(0 0 0 / .18)); }
+[data-theme=dark] .product-shadow { filter: drop-shadow(0 18px 22px rgb(0 0 0 / .55)); }
+.price { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.skeleton { background: linear-gradient(90deg, var(--card), var(--bg2), var(--card)); background-size: 200% 100%; animation: sk 1.2s infinite linear; }
+@keyframes sk { to { background-position: -200% 0; } }
+.marquee { display: flex; width: max-content; animation: mq 38s linear infinite; }
+.marquee > * { flex: none; }
+@keyframes mq { to { transform: translateX(-50%); } }
+[dir=rtl] .marquee { animation-name: mqr; } @keyframes mqr { to { transform: translateX(50%); } }
+.grain { position: relative; }
+.grain::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .06; mix-blend-mode: multiply; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"); }
+.ajrak { background-color: var(--accent); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cg fill='none' stroke='%23f6d8a8' stroke-opacity='.55' stroke-width='1.4'%3E%3Cpath d='M28 6l6 10h-12zM28 50l-6-10h12zM6 28l10-6v12zM50 28l-10 6v-12z'/%3E%3Ccircle cx='28' cy='28' r='7'/%3E%3Ccircle cx='28' cy='28' r='2.5' fill='%23f6d8a8' fill-opacity='.6'/%3E%3Ccircle cx='0' cy='0' r='4'/%3E%3Ccircle cx='56' cy='0' r='4'/%3E%3Ccircle cx='0' cy='56' r='4'/%3E%3Ccircle cx='56' cy='56' r='4'/%3E%3C/g%3E%3C/svg%3E"); }
+.leaflet-container { font: inherit; background: var(--bg2); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
