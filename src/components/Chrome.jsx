@@ -413,6 +413,8 @@ export function VariantSwitcher() {
               <div className="text-sm font-semibold">{x.name}</div><div className="text-xs opacity-70">{x.note}</div>
             </button>
           ))}
+          <button onClick={() => { ui.set({ variant: 'runway' }); location.hash = ''; setOpen(false); setTimeout(() => dispatchEvent(new Event('zaba:intro')), 50) }}
+            className="text-start px-3 py-2 rounded-xl hover:bg-card border-t border-line mt-1 text-sm font-semibold">▶ Replay opening screen</button>
         </div>
       )}
       <button onClick={() => setOpen(!open)} className="h-11 px-4 rounded-full bg-ink text-bg shadow-xl text-sm font-semibold inline-flex items-center gap-2" aria-expanded={open}>
