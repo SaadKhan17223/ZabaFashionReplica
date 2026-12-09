@@ -39,7 +39,7 @@ export default function WhatsApp() {
   return (
     <>
       {!open && (
-        <button onClick={() => ui.open('chat')} className="fixed z-[54] bottom-4 end-4 h-14 w-14 rounded-full bg-[#25d366] text-white grid place-items-center shadow-xl hover:scale-105 transition" aria-label="Chat on WhatsApp">
+        <button onClick={() => ui.open('chat')} className="fixed z-[54] bottom-20 lg:bottom-5 end-4 h-14 w-14 rounded-full bg-[#25d366] text-white grid place-items-center shadow-xl hover:scale-105 transition" aria-label="Chat on WhatsApp">
           <WaIcon />
         </button>
       )}

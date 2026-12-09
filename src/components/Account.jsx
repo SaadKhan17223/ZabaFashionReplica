@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Package, User, Heart, LogOut, Check, Circle, Mail } from 'lucide-react'
-import { Modal, PImg, Spinner, Drawer } from './ui'
+import { Modal, ProductImage, Spinner, Drawer } from './ui'
 import ProductCard from './ProductCard'
 import { signIn, signUp, requestReset, resetPassword } from '../lib/auth'
 import { useAuth, useDB, useRoute, useUI } from '../lib/store'
@@ -104,7 +104,7 @@ export function OrderCard({ order }) {
         <ul className="mt-4 grid gap-3">
           {order.items.map((l, i) => (
             <li key={i} className="flex gap-3 items-center text-sm">
-              <div className="h-14 w-12 bg-card rounded-md p-1 shrink-0"><PImg k={l.image} className="h-full w-full object-contain" /></div>
+              <div className="relative h-16 w-12 bg-card rounded-md shrink-0 overflow-hidden"><ProductImage k={l.image} alt="" /></div>
               <div className="flex-1">{l.name}<div className="text-muted">{t('size')} {l.size} × {l.qty}</div></div>
             </li>
           ))}

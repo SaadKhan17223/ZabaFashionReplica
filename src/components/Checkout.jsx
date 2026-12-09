@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { Check, Lock, Banknote, CreditCard, Landmark, ArrowLeft, Mail, FileDown } from 'lucide-react'
-import { PImg, Spinner } from './ui'
+import { ProductImage, Spinner } from './ui'
 import { cartTotals, useAuth, useCart, useDB, useRoute, useUI } from '../lib/store'
 import { useCatalog } from '../lib/catalog'
 import { useMoney } from '../lib/money'
@@ -127,7 +127,7 @@ export default function Checkout() {
           <ul className="grid gap-3 max-h-72 overflow-y-auto pe-1">
             {tot.items.map((l) => (
               <li key={l.key} className="flex gap-3 items-center">
-                <div className="relative h-16 w-14 bg-bg rounded-md p-1 shrink-0"><PImg k={l.product.images[0]} className="h-full w-full object-contain" />
+                <div className="relative h-16 w-12 bg-bg rounded-md shrink-0"><div className="absolute inset-0 overflow-hidden rounded-md"><ProductImage k={l.product.images[0]} alt="" /></div>
                   <span className="absolute -top-1.5 -end-1.5 h-5 min-w-5 px-1 rounded-full bg-ink text-bg text-[11px] grid place-items-center">{l.qty}</span></div>
                 <div className="flex-1 min-w-0 text-sm"><div className="line-clamp-1">{C.name(l.product)}</div><div className="text-muted">{t('size')} {l.size}</div></div>
                 <span className="price text-sm">{money(l.product.price * l.qty)}</span>
