@@ -12,7 +12,7 @@ export function shouldShowIntro() {
   try { return !sessionStorage.getItem(INTRO_KEY) } catch { return true }
 }
 
-export default function Intro({ onDone }) {
+export default function Intro({ onDone, onReveal }) {
   const rm = useRef(reduced()).current
   const [phase, setPhase] = useState(rm ? 'hold' : 'load') // load → open → hold → exit
   const [pct, setPct] = useState(0)
@@ -25,13 +25,10 @@ export default function Intro({ onDone }) {
 
   // lock page scroll while the intro is up
   useEffect(() => {
-    const h = document.documentElement, b = document.body
-    const prev = [h.style.overflow, b.style.overflow]
-    h.style.overflow = b.style.overflow = 'hidden'
     try { sessionStorage.setItem(INTRO_KEY, '1') } catch {}
     const r = () => setCols(innerWidth < 640 ? 2 : innerWidth < 1024 ? 3 : 4)
     addEventListener('resize', r)
-    return () => { h.style.overflow = prev[0]; b.style.overflow = prev[1]; removeEventListener('resize', r) }
+    return () => removeEventListener('resize', r)
   }, [])
 
   // real preloading drives the counter (min 1.6s so the show is seen, max 3.5s so slow networks aren't held)
@@ -65,20 +62,21 @@ export default function Intro({ onDone }) {
   useEffect(() => {
     if (phase === 'open') { const t = setTimeout(() => setPhase('hold'), 1500); return () => clearTimeout(t) }
     if (phase === 'hold') { const t = setTimeout(() => setPhase('exit'), rm ? 2500 : 5200); return () => clearTimeout(t) }
-    if (phase === 'exit') { const t = setTimeout(onDone, rm ? 350 : 1350); return () => clearTimeout(t) }
+    if (phase === 'exit') { const r = setTimeout(() => onReveal?.(), rm ? 0 : 380); const t = setTimeout(onDone, rm ? 350 : 1400); return () => { clearTimeout(r); clearTimeout(t) } }
   }, [phase])
 
   // scroll / swipe / key / click = enter
   useEffect(() => {
     const enter = () => { if (phaseRef.current === 'hold' || phaseRef.current === 'open') setPhase('exit') }
-    const wheel = (e) => { if (e.deltaY > 8) enter() }
+    const live = () => phaseRef.current !== 'exit'
+    const wheel = (e) => { if (!live()) return; e.preventDefault(); if (e.deltaY > 8) enter() }
     let y0 = null
     const ts = (e) => { y0 = e.touches[0].clientY }
-    const tm = (e) => { if (y0 != null && y0 - e.touches[0].clientY > 30) { y0 = null; enter() } }
-    const key = (e) => { if (['Enter', ' ', 'ArrowDown', 'PageDown', 'Escape'].includes(e.key)) { e.preventDefault(); enter() } }
-    addEventListener('wheel', wheel, { passive: true })
+    const tm = (e) => { if (!live()) return; e.preventDefault(); if (y0 != null && y0 - e.touches[0].clientY > 30) { y0 = null; enter() } }
+    const key = (e) => { if (live() && ['Enter', ' ', 'ArrowDown', 'PageDown', 'Escape'].includes(e.key)) { e.preventDefault(); enter() } }
+    addEventListener('wheel', wheel, { passive: false })
     addEventListener('touchstart', ts, { passive: true })
-    addEventListener('touchmove', tm, { passive: true })
+    addEventListener('touchmove', tm, { passive: false })
     addEventListener('keydown', key)
     return () => { removeEventListener('wheel', wheel); removeEventListener('touchstart', ts); removeEventListener('touchmove', tm); removeEventListener('keydown', key) }
   }, [])
@@ -116,7 +114,8 @@ export default function Intro({ onDone }) {
           return (
             <div key={k} className="relative flex-1 overflow-hidden bg-[#0a0a0b]"
               style={{
-                transform: exiting ? 'translate3d(0,-101%,0)' : 'none',
+                transform: exiting ? 'translate3d(0,-101%,0)' : 'translate3d(0,0,0)',
+                willChange: 'transform',
                 transition: `transform 1s ${ease} ${0.12 + i * 0.07}s`,
               }}>
               <div className="absolute inset-0"

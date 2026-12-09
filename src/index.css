@@ -139,3 +139,4 @@ html, body { max-width: 100%; }
 .intro-ticker { animation: introTicker 22s linear infinite; }
 .intro-in { animation: introIn .6s .2s both; }
 @media (prefers-reduced-motion: reduce) { .intro-flash, .intro-kb, .intro-ring, .intro-scroll, .intro-ticker { animation: none; } }
+.intro-hold .rise, .intro-hold.page-in, .intro-hold .page-in { animation-play-state: paused; }

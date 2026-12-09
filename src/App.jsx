@@ -53,8 +53,9 @@ export default function App() {
 
   const [intro, setIntro] = useState(() => variant === 'runway' && name === 'home' && shouldShowIntro())
   const [run, setRun] = useState(0)
-  useEffect(() => { const h = () => { scrollTo({ top: 0 }); setIntro(true) }; addEventListener('zaba:intro', h); return () => removeEventListener('zaba:intro', h) }, [])
-  const endIntro = () => { setIntro(false); setRun((r) => r + 1); scrollTo({ top: 0 }) }
+  const [held, setHeld] = useState(intro)
+  useEffect(() => { const h = () => { scrollTo({ top: 0 }); setHeld(true); setIntro(true); setRun((r) => r + 1) }; addEventListener('zaba:intro', h); return () => removeEventListener('zaba:intro', h) }, [])
+  const endIntro = () => setIntro(false)
 
   if (name === 'admin') return <Suspense fallback={<Fallback />}><Admin /><Toasts /></Suspense>
 
@@ -66,7 +67,7 @@ export default function App() {
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:start-2 focus:z-[100] btn btn-primary">Skip to content</a>
       {name !== 'checkout' && <Announcement />}
       <Header />
-      <main id="main" className="min-h-[70vh]"><Suspense fallback={<Fallback />}><div key={`${name}:${arg}:${run}`} className="page-in"><Page /></div></Suspense></main>
+      <main id="main" className={`min-h-[70vh] ${held ? 'intro-hold' : ''}`}><Suspense fallback={<Fallback />}><div key={`${name}:${arg}:${run}`} className="page-in"><Page /></div></Suspense></main>
       <Footer />
       <MobileMenu />
       <SearchPalette />
@@ -75,7 +76,7 @@ export default function App() {
       <VariantSwitcher />
       <MobileTabBar />
       <Toasts />
-      {intro && <Intro onDone={endIntro} />}
+      {intro && <Intro onReveal={() => setHeld(false)} onDone={endIntro} />}
       <Suspense fallback={null}>
         {quick && <QuickView />}
         {panel === 'auth' && <AuthModal />}
