@@ -31,7 +31,7 @@ export function reply(text, { orders = [], products = [], phone = '' } = {}) {
     const o = orders.find((x) => x.id === id)
     if (!o) return { text: `I couldn’t find order ${id}. Please check the number on your invoice email, or send the phone number used at checkout.` }
     const last = o.events[o.events.length - 1]
-    const items = o.items.map((l) => `• ${l.name} (size ${l.size}) × ${l.qty}`).join('\n')
+    const items = o.items.map((l) => `• ${l.name}${l.color ? `, ${l.color}` : ''} (size ${l.size}) × ${l.qty}`).join('\n')
     const eta = o.status === 'delivered' ? '' : `\nExpected delivery: ${new Date(o.createdAt + 3 * 86400000).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}`
     return {
       text: `Order ${o.id} is ${STATUS_TEXT[o.status] || o.status}.\nLast update: ${new Date(last.at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}\n\n${items}\n\nTotal: ${money(o.total)} · ${o.paymentLabel}\nDeliver to: ${o.address.city}${eta}`,

@@ -35,7 +35,7 @@ export async function invoicePdf(order) {
   order.items.forEach((l) => {
     y += 26
     if (y > 740) { doc.addPage(); y = 60 }
-    doc.setTextColor(27, 24, 20); doc.text(doc.splitTextToSize(`${l.name}  (${l.sku})`, 260)[0], 50, y)
+    doc.setTextColor(27, 24, 20); doc.text(doc.splitTextToSize(`${l.name}${l.color ? ` - ${l.color}` : ''}  (${l.sku})`, 260)[0], 50, y)
     doc.setTextColor(95, 89, 80); doc.text(String(l.size), 330, y); doc.text(String(l.qty), 380, y)
     doc.text(m(l.price), 440, y, { align: 'right' }); doc.setTextColor(27, 24, 20); doc.text(m(l.price * l.qty), W - 50, y, { align: 'right' })
     doc.setDrawColor(230, 225, 218); doc.setLineWidth(0.5); doc.line(40, y + 10, W - 40, y + 10)

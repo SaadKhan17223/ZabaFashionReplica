@@ -34,7 +34,7 @@ const Fallback = () => <div className="min-h-[60vh] grid place-items-center"><Sp
 
 export default function App() {
   const { variant, theme, lang, quick, panel } = useUI()
-  const { name } = useRoute()
+  const { name, arg } = useRoute()
 
   useEffect(() => {
     const h = document.documentElement
@@ -44,6 +44,11 @@ export default function App() {
     h.dir = LANGS.find((l) => l.id === lang)?.dir || 'ltr'
   }, [variant, theme, lang])
   useEffect(() => { idle(() => { import('./components/Product'); import('./components/Catalog') }) }, [])
+  // per-page titles (product pages set their own)
+  useEffect(() => {
+    const T = { home: 'Zaba Fashions — Shoes, Clothing & Accessories', shop: 'Shop', checkout: 'Checkout', track: 'Track your order', account: 'My account', wishlist: 'Wishlist', about: 'About us', contact: 'Contact us', faq: 'Help & FAQs', policy: 'Policies' }
+    if (name !== 'product') document.title = name === 'home' || !T[name] ? T.home : `${T[name]} | Zaba Fashions`
+  }, [name])
 
   if (name === 'admin') return <Suspense fallback={<Fallback />}><Admin /><Toasts /></Suspense>
 
@@ -55,7 +60,7 @@ export default function App() {
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:start-2 focus:z-[100] btn btn-primary">Skip to content</a>
       {name !== 'checkout' && <Announcement />}
       <Header />
-      <main id="main" className="min-h-[70vh]"><Suspense fallback={<Fallback />}><Page key={name} /></Suspense></main>
+      <main id="main" className="min-h-[70vh]"><Suspense fallback={<Fallback />}><div key={`${name}:${arg}`} className="page-in"><Page /></div></Suspense></main>
       <Footer />
       <MobileMenu />
       <SearchPalette />
