@@ -1,5 +1,5 @@
 // Build-time switches. Each git branch sets VITE_VARIANT; main shows the variant switcher.
-export const DEFAULT_VARIANT = import.meta.env.VITE_VARIANT || 'atelier'
+export const DEFAULT_VARIANT = import.meta.env.VITE_VARIANT || 'runway'
 export const SHOW_SWITCHER = (import.meta.env.VITE_SHOW_SWITCHER ?? 'true') !== 'false'
 export const VARIANTS = [
   { id: 'atelier', name: 'Atelier', note: 'Editorial luxe, campaign-led' },

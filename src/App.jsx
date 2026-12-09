@@ -1,4 +1,5 @@
-import { lazy, Suspense, useEffect } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
+import Intro, { shouldShowIntro } from './components/Intro'
 import { useRoute, useUI } from './lib/store'
 import { LANGS } from './lib/i18n'
 import { Header, Footer, Announcement, MobileMenu, SearchPalette, VariantSwitcher, MobileTabBar } from './components/Chrome'
@@ -50,6 +51,11 @@ export default function App() {
     if (name !== 'product') document.title = name === 'home' || !T[name] ? T.home : `${T[name]} | Zaba Fashions`
   }, [name])
 
+  const [intro, setIntro] = useState(() => variant === 'runway' && name === 'home' && shouldShowIntro())
+  const [run, setRun] = useState(0)
+  useEffect(() => { const h = () => { scrollTo({ top: 0 }); setIntro(true) }; addEventListener('zaba:intro', h); return () => removeEventListener('zaba:intro', h) }, [])
+  const endIntro = () => { setIntro(false); setRun((r) => r + 1); scrollTo({ top: 0 }) }
+
   if (name === 'admin') return <Suspense fallback={<Fallback />}><Admin /><Toasts /></Suspense>
 
   const Home = Homes[variant] || Homes.atelier
@@ -60,7 +66,7 @@ export default function App() {
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:start-2 focus:z-[100] btn btn-primary">Skip to content</a>
       {name !== 'checkout' && <Announcement />}
       <Header />
-      <main id="main" className="min-h-[70vh]"><Suspense fallback={<Fallback />}><div key={`${name}:${arg}`} className="page-in"><Page /></div></Suspense></main>
+      <main id="main" className="min-h-[70vh]"><Suspense fallback={<Fallback />}><div key={`${name}:${arg}:${run}`} className="page-in"><Page /></div></Suspense></main>
       <Footer />
       <MobileMenu />
       <SearchPalette />
@@ -69,6 +75,7 @@ export default function App() {
       <VariantSwitcher />
       <MobileTabBar />
       <Toasts />
+      {intro && <Intro onDone={endIntro} />}
       <Suspense fallback={null}>
         {quick && <QuickView />}
         {panel === 'auth' && <AuthModal />}
