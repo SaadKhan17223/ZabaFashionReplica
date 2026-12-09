@@ -17,12 +17,13 @@ const prefersDark = typeof matchMedia !== 'undefined' && matchMedia('(prefers-co
 
 /* ---------------- UI ---------------- */
 export const useUI = create(persist((set) => ({
-  theme: DEFAULT_VARIANT === 'atelier' ? 'dark' : prefersDark ? 'dark' : 'light',
+  theme: 'light',
   lang: 'en', currency: 'PKR', variant: DEFAULT_VARIANT,
   panel: null, // 'cart' | 'search' | 'auth' | 'chat' | 'mail' | 'track' | 'menu'
   authMode: 'signin',
   quick: null, // product id open in quick view
   tryOn: null, // product id open in try-on
+  query: '', // full-results search term
   peek: 0, // bump to show the basket peek
   toasts: [],
   set: (p) => set(p),
@@ -33,7 +34,7 @@ export const useUI = create(persist((set) => ({
     set((s) => ({ toasts: [...s.toasts, { id, msg, kind }] }))
     setTimeout(() => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })), 3200)
   },
-}), { name: 'zaba.ui', storage, partialize: (s) => ({ theme: s.theme, lang: s.lang, currency: s.currency, variant: s.variant }) }))
+}), { name: 'zaba.ui.v2', storage, partialize: (s) => ({ theme: s.theme, lang: s.lang, currency: s.currency, variant: s.variant }) }))
 
 /* ---------------- Route (hash, plain #names so it works on any host) ---------------- */
 const parse = () => {
@@ -100,7 +101,7 @@ export const useDB = create(persist((set, get) => ({
   markMail: (id) => set((s) => ({ mail: s.mail.map((m) => (m.id === id ? { ...m, read: true } : m)) })),
   saveSettings: (patch) => set((s) => ({ settings: { ...s.settings, ...patch } })),
 }), {
-  name: 'zaba.db', storage, version: 1,
+  name: 'zaba.db.v2', storage, version: 1,
   partialize: ({ categories, groups, products, reviews, orders, users, mail, settings }) => ({ categories, groups, products, reviews, orders, users, mail, settings }),
 }))
 
@@ -120,11 +121,12 @@ export const useCart = create(persist((set, get) => ({
   remove: (key) => set((s) => ({ lines: s.lines.filter((l) => l.key !== key) })),
   clear: () => set({ lines: [], coupon: null }),
   setCoupon: (c) => set({ coupon: c }),
-}), { name: 'zaba.cart', storage, partialize: (s) => ({ lines: s.lines, coupon: s.coupon }) }))
+}), { name: 'zaba.cart.v2', storage, partialize: (s) => ({ lines: s.lines, coupon: s.coupon }) }))
 
 /* ---------------- Session + wishlist ---------------- */
 export const useAuth = create(persist((set) => ({
-  user: null, wish: [],
+  user: null, wish: [], recent: [],
+  seen: (id) => set((s) => ({ recent: [id, ...s.recent.filter((x) => x !== id)].slice(0, 12) })),
   login: (user) => set({ user }),
   logout: () => set({ user: null }),
   toggleWish: (id) => set((s) => ({ wish: s.wish.includes(id) ? s.wish.filter((x) => x !== id) : [...s.wish, id] })),

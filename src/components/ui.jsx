@@ -3,11 +3,20 @@ import { X, Star } from 'lucide-react'
 import { blobUrl } from '../lib/idb'
 import { useUI } from '../lib/store'
 
-/* Product image: transparent studio cut-out, responsive sizes, lazy, async decode. */
+/* Image keys: "m:<file>" model photo (img/m), "<file>" studio cut-out (img/p), "#detail" = close-up. */
+export function parseKey(k = '') {
+  const detail = k.endsWith('#detail')
+  const base = detail ? k.slice(0, -7) : k
+  const m = base.startsWith('m:')
+  const name = m ? base.slice(2) : base
+  const photo = m && !name.startsWith('g-') // g-* are transparent studio renders
+  return { detail, base, m, name, photo }
+}
 export function imgSrc(key, size = 800) {
   if (!key) return ''
   if (key.startsWith('data:') || key.startsWith('blob:')) return key
-  return `./img/p/${key}-${size}.webp`
+  const { m, name } = parseKey(key)
+  return m ? `./img/m/${name}.webp` : `./img/p/${name}-${size}.webp`
 }
 export function PImg({ k, alt = '', className = '', sizes = '(max-width: 640px) 50vw, 25vw', eager = false, style }) {
   const [src, setSrc] = useState(k?.startsWith('idb:') ? '' : imgSrc(k, 400))
@@ -18,11 +27,25 @@ export function PImg({ k, alt = '', className = '', sizes = '(max-width: 640px) 
     else setSrc(imgSrc(k, 400))
     return () => { live = false }
   }, [k])
-  const srcSet = k && !k.startsWith('idb:') && !k.startsWith('data:') ? `${imgSrc(k, 400)} 320w, ${imgSrc(k, 800)} 640w` : undefined
+  const pk = parseKey(k || '')
+  const srcSet = k && !pk.m && !k.startsWith('idb:') && !k.startsWith('data:') ? `${imgSrc(k, 400)} 320w, ${imgSrc(k, 800)} 640w` : undefined
   return (
     <img src={src || undefined} srcSet={srcSet} sizes={sizes} alt={alt} loading={eager ? 'eager' : 'lazy'} decoding="async"
       fetchpriority={eager ? 'high' : 'auto'} onLoad={() => setOk(true)} draggable={false}
       className={`${className} transition-opacity duration-500 ${ok ? 'opacity-100' : 'opacity-0'}`} style={style} />
+  )
+}
+/* Fills its box: photos cover the frame, packshots sit centred on a soft studio backdrop. */
+export function ProductImage({ k, alt = '', eager = false, className = '', zoom = 1, sizes }) {
+  const { detail, photo } = parseKey(k || '')
+  const scale = (detail ? (photo ? 1.9 : 2.2) : 1) * zoom
+  const origin = detail ? (photo ? '50% 34%' : '50% 55%') : '50% 50%'
+  return (
+    <div className={`absolute inset-0 overflow-hidden ${photo ? '' : 'bg-[radial-gradient(120%_90%_at_50%_35%,var(--bg),var(--card))]'} ${className}`}>
+      <PImg k={k?.replace('#detail', '')} alt={alt} eager={eager} sizes={sizes}
+        className={`absolute h-full w-full transition-transform duration-700 ease-out ${photo ? 'inset-0 object-cover' : 'inset-0 object-contain p-[10%] product-shadow'}`}
+        style={{ transform: `scale(${scale})`, transformOrigin: origin }} />
+    </div>
   )
 }
 

@@ -2,6 +2,16 @@ import { useMemo } from 'react'
 import { useDB, useUI } from './store'
 import { loc } from './i18n'
 
+// Round-robin by category so lists don't show eight dresses in a row.
+function mix(list, catOf) {
+  const buckets = {}
+  list.forEach((p) => (buckets[p.category] ||= []).push(p))
+  const order = Object.keys(buckets).sort((a, b) => (catOf({ category: a })?.order ?? 0) - (catOf({ category: b })?.order ?? 0))
+  const out = []
+  for (let i = 0; out.length < list.length; i++) order.forEach((k) => buckets[k][i] && out.push(buckets[k][i]))
+  return out
+}
+
 export function useCatalog() {
   const products = useDB((s) => s.products)
   const categories = useDB((s) => s.categories)
@@ -19,7 +29,7 @@ export function useCatalog() {
     return {
       products: live, all: products, cats, groups, catOf, groupOf, rating,
       name: (p) => loc(p.name, lang), catName: (c) => loc(c?.name, lang),
-      byTag: (t) => live.filter((p) => p.tags?.includes(t)),
+      byTag: (t) => mix(live.filter((p) => p.tags?.includes(t)), catOf),
       inCat: (id) => live.filter((p) => p.category === id || catOf(p)?.group === id),
       stockOf: (p) => Object.values(p.stock || {}).reduce((a, b) => a + b, 0),
     }

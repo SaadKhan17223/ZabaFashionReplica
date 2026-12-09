@@ -1,93 +1,74 @@
-import { useEffect, useState } from 'react'
-import { ArrowUpRight, Sparkles, Plus, Box, ScanLine, Zap } from 'lucide-react'
-import ProductCard, { flyToBasket } from '../../components/ProductCard'
-import { PImg, Reveal } from '../../components/ui'
-import { Hero3D, Rail, byImg } from '../shared'
-import { useCart, useRoute, useUI } from '../../lib/store'
+import { useMemo, useState } from 'react'
+import { ArrowUpRight, Zap, Search } from 'lucide-react'
+import ProductCard from '../../components/ProductCard'
+import { ProductImage } from '../../components/ui'
+import { Rail, byImg, useCountdown, pad, Reveal } from '../shared'
+import { useRoute, useUI } from '../../lib/store'
 import { useCatalog } from '../../lib/catalog'
 import { useMoney } from '../../lib/money'
-import { useT } from '../../lib/i18n'
 
-function Countdown() {
-  const target = (() => { const d = new Date(); d.setDate(d.getDate() + ((5 - d.getDay() + 7) % 7 || 7)); d.setHours(20, 0, 0, 0); return d })()
-  const [now, setNow] = useState(Date.now())
-  useEffect(() => { const i = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(i) }, [])
-  const s = Math.max(0, Math.floor((target - now) / 1000))
-  const parts = [[Math.floor(s / 86400), 'd'], [Math.floor(s / 3600) % 24, 'h'], [Math.floor(s / 60) % 60, 'm'], [s % 60, 's']]
-  return <div className="flex gap-2">{parts.map(([v, l]) => <div key={l} className="w-16 sm:w-20 py-3 rounded-2xl bg-white/10 text-center"><div className="text-3xl sm:text-4xl font-black tabular-nums" style={{ fontStretch: '75%' }}>{String(v).padStart(2, '0')}</div><div className="text-[11px] opacity-60 uppercase">{l}</div></div>)}</div>
-}
+const RUNWAY = ['d09-1', 'mt06-1', 'wj03-1', 'd04-1', 'wt06-1', 'mj06-1', 'd14-1', 'c05-1', 'wt01-1', 'mt08-1', 'wj10-1', 'd06-1']
+const VIBES = [
+  { id: 'beach', label: 'Beach day', cats: ['dresses', 'sandals', 'eyewear', 'denim-w'] },
+  { id: 'city', label: 'City weekend', cats: ['tops', 'tees-m', 'denim-m', 'sneakers'] },
+  { id: 'night', label: 'Night out', cats: ['heels', 'dresses', 'watches', 'boots'] },
+  { id: 'cosy', label: 'Cosy season', cats: ['beanies', 'boots', 'flats', 'denim-w'] },
+]
 
 export default function Home() {
-  const t = useT()
   const go = useRoute((s) => s.go)
   const ui = useUI()
   const money = useMoney()
-  const add = useCart((s) => s.add)
   const C = useCatalog()
-  const stage = ['r-shoe', 'r-watch', 'r-sunglasses', 'shoes-2'].map((k) => byImg(C, k)).filter(Boolean)
-  const [i, setI] = useState(0)
-  const cur = stage[i]
-  const [size, setSize] = useState(null)
-  useEffect(() => setSize(null), [i])
-  const counts = Object.fromEntries(C.cats.map((c) => [c.id, C.inCat(c.id).length]))
-  const quickAdd = () => {
-    const s = size || cur.sizes.find((x) => (cur.stock?.[x] ?? 1) > 0)
-    if (cur.sizes.length > 1 && !size) { ui.toast('Pick a size first', 'err'); return }
-    add(cur.id, s); flyToBasket(document.querySelector('#stage-img img'))
-  }
+  const [vibe, setVibe] = useState('beach')
+  const vibeList = useMemo(() => {
+    const v = VIBES.find((x) => x.id === vibe)
+    return v.cats.flatMap((c) => C.products.filter((p) => p.category === c).slice(0, 2)).slice(0, 8)
+  }, [vibe, C])
+  const drop = useMemo(() => { const d = new Date(); d.setDate(d.getDate() + ((5 - d.getDay() + 7) % 7 || 7)); d.setHours(20, 0, 0, 0); return d }, [])
+  const cd = useCountdown(drop)
 
   return (
     <div>
-      {/* HERO STAGE */}
-      <section className="relative overflow-hidden">
-        <div className="max-w-[1400px] mx-auto px-4 sm:px-6 pt-6 sm:pt-10">
-          <h1 className="font-black uppercase leading-[.82] tracking-[-.03em] text-[clamp(64px,15vw,230px)] select-none" style={{ fontStretch: '125%' }}>
-            <span className="block">Made to</span>
-            <span className="block text-accent">be seen<span className="text-ink">.</span></span>
+      {/* HERO: kinetic type + live runway */}
+      <section className="relative overflow-hidden pt-8 sm:pt-12">
+        <div className="max-w-[1400px] mx-auto px-4 sm:px-6 grid lg:grid-cols-[1fr_auto] gap-6 items-end">
+          <h1 className="font-black uppercase leading-[.82] tracking-[-.035em] text-[clamp(60px,13.5vw,210px)]" style={{ fontStretch: '125%' }}>
+            <span className="block rise">Made to</span>
+            <span className="block text-accent rise" style={{ animationDelay: '.1s' }}>be seen<span className="text-ink">.</span></span>
           </h1>
+          <div className="lg:max-w-xs pb-3 rise" style={{ animationDelay: '.2s' }}>
+            <p className="text-[17px] text-muted">The Summer ’26 collection — dresses, denim, tees and shoes, delivered across Pakistan.</p>
+            <div className="flex gap-2 mt-5">
+              <button className="btn btn-primary !rounded-full !px-6" onClick={() => go('shop', 'new')}>Shop new in <ArrowUpRight size={17} /></button>
+              <button className="btn btn-ghost !rounded-full" onClick={() => ui.open('search')}><Search size={16} />Search</button>
+            </div>
+          </div>
         </div>
-        <div className="max-w-[1400px] mx-auto px-4 sm:px-6 grid lg:grid-cols-[1fr_1.5fr_1fr] gap-6 items-center -mt-6 sm:-mt-16 lg:-mt-28 relative">
-          <div className="order-2 lg:order-1 lg:pt-40">
-            <p className="text-[17px] text-muted max-w-xs">Every piece on a 3D stage. Spin it, try it on with AI, add it without leaving the page.</p>
-            <div className="flex gap-2 mt-6">
-              <button className="btn btn-primary !rounded-full" onClick={() => go('shop')}>{t('shop')} <ArrowUpRight size={17} /></button>
-              <button className="btn btn-ghost !rounded-full" onClick={() => ui.open('search')}>⌘K {t('search')}</button>
-            </div>
-          </div>
-          <div className="order-1 lg:order-2 relative aspect-square">
-            <div className="absolute inset-x-[10%] bottom-[8%] h-[18%] rounded-[50%] bg-gradient-to-b from-line to-transparent" />
-            <div id="stage-img" className="absolute inset-0"><Hero3D key={cur?.id} product={cur} className="absolute inset-0" interactive camZ={3.4} /></div>
-            <div className="absolute top-3 start-3 text-[11px] font-semibold px-2.5 py-1 rounded-full bg-ink text-bg inline-flex items-center gap-1"><Box size={12} />{cur?.model ? 'Original 3D' : '3D from photos'}</div>
-          </div>
-          <div className="order-3 lg:pt-40">
-            {cur && (
-              <div className="rounded-[22px] border border-line p-5 bg-bg/80 backdrop-blur">
-                <div className="text-xs text-muted">{C.catName(C.catOf(cur))}</div>
-                <div className="text-2xl font-extrabold leading-tight mt-1" style={{ fontStretch: '90%' }}>{C.name(cur)}</div>
-                <div className="price text-lg mt-1">{money(cur.price)} {cur.compareAt && <span className="text-muted line-through text-sm ms-1">{money(cur.compareAt)}</span>}</div>
-                {cur.sizes.length > 1 && <div className="flex flex-wrap gap-1.5 mt-4">{cur.sizes.map((s) => <button key={s} className="chip !min-h-9 !px-3" aria-pressed={size === s} onClick={() => setSize(s)}>{s}</button>)}</div>}
-                <div className="flex gap-2 mt-4">
-                  <button className="btn btn-accent flex-1 !rounded-full" onClick={quickAdd}><Plus size={16} />{t('addToBasket')}</button>
-                  <button className="btn btn-ghost !rounded-full !px-3" onClick={() => ui.set({ tryOn: cur.id })} aria-label={t('tryOn')}><Sparkles size={17} /></button>
-                </div>
-              </div>
-            )}
-            <div className="flex gap-2 mt-4" role="tablist" aria-label="Featured products">
-              {stage.map((p, k) => (
-                <button key={p.id} role="tab" aria-selected={k === i} onClick={() => setI(k)} className={`h-16 w-16 rounded-2xl p-1.5 border transition ${k === i ? 'border-ink bg-card' : 'border-line opacity-60 hover:opacity-100'}`}>
-                  <PImg k={p.images[0]} alt={C.name(p)} className="h-full w-full object-contain" />
+        <div className="mt-8 sm:mt-10 overflow-hidden">
+          <div className="scroll-strip gap-3 sm:gap-4 ps-4">
+            {[...RUNWAY, ...RUNWAY].map((k, n) => {
+              const p = byImg(C, k)
+              return (
+                <button key={n} onClick={() => p && go('product', p.id)} className="group relative w-[46vw] sm:w-[260px] lg:w-[300px] aspect-[3/4] rounded-[18px] overflow-hidden text-start" tabIndex={n >= RUNWAY.length ? -1 : 0}>
+                  <ProductImage k={`m:${k}`} alt={p ? C.name(p) : ''} eager={n < 4} className="[&_img]:group-hover:scale-105" />
+                  {p && (
+                    <div className="absolute inset-x-2 bottom-2 rounded-[12px] bg-white/90 dark:bg-black/70 backdrop-blur px-3 py-2 flex items-center justify-between gap-2 sm:translate-y-3 sm:opacity-0 group-hover:translate-y-0 group-hover:opacity-100 transition">
+                      <span className="text-[13px] font-semibold line-clamp-1">{C.name(p)}</span><span className="price text-[13px] font-bold text-accent">{money(p.price)}</span>
+                    </div>
+                  )}
                 </button>
-              ))}
-            </div>
+              )
+            })}
           </div>
         </div>
       </section>
 
-      {/* MARQUEE OF CATEGORIES */}
+      {/* CATEGORY MARQUEE */}
       <div className="border-y border-line mt-12 overflow-hidden py-4">
         <div className="marquee whitespace-nowrap">
           {[...C.cats, ...C.cats].map((c, k) => (
-            <button key={k} onClick={() => go('shop', c.id)} className="inline-flex items-center gap-4 px-6 text-[clamp(28px,4vw,56px)] font-black uppercase hover:text-accent" style={{ fontStretch: '115%' }}>
+            <button key={k} onClick={() => go('shop', c.id)} className="inline-flex items-center gap-5 px-5 text-[clamp(28px,4vw,56px)] font-black uppercase hover:text-accent transition-colors" style={{ fontStretch: '115%' }}>
               {C.catName(c)}<span className="text-accent">✦</span>
             </button>
           ))}
@@ -96,59 +77,80 @@ export default function Home() {
 
       {/* BENTO CATEGORIES */}
       <section className="max-w-[1400px] mx-auto px-4 sm:px-6 py-16">
-        <div className="grid grid-cols-2 md:grid-cols-4 auto-rows-[170px] sm:auto-rows-[220px] gap-3">
-          {C.cats.slice(0, 8).map((c, k) => {
-            const big = k === 0 || k === 5
+        <div className="flex items-end justify-between mb-6"><h2 className="text-4xl sm:text-5xl font-black uppercase" style={{ fontStretch: '110%' }}>Shop the edit</h2>
+          <button className="btn btn-ghost !rounded-full" onClick={() => go('shop')}>All products <ArrowUpRight size={16} /></button></div>
+        <div className="grid grid-cols-2 md:grid-cols-4 auto-rows-[200px] sm:auto-rows-[250px] gap-3">
+          {[['dresses', 'm:d09-1', 'row-span-2'], ['denim-w', 'm:wj07-1', ''], ['tees-m', 'm:mt01-1', ''], ['heels', 'shoes-6', ''], ['beanies', 'm:c07-1', 'row-span-2'], ['tops', 'm:wt12-1', 'col-span-2 md:col-span-1'], ['denim-m', 'm:mj06-1', 'md:col-span-2'], ['sneakers', 'm:g-shoe-1', '']].map(([id, img, span]) => {
+            const c = C.cats.find((x) => x.id === id)
             return (
-              <button key={c.id} onClick={() => go('shop', c.id)} className={`group relative rounded-[22px] bg-card overflow-hidden text-start p-4 ${big ? 'row-span-2' : ''} ${k === 5 ? 'md:col-span-2' : ''}`}>
-                <PImg k={c.cover} alt="" className={`absolute object-contain product-shadow transition-transform duration-500 group-hover:scale-110 ${big ? 'inset-[14%] h-[72%] w-[72%]' : 'end-2 bottom-2 h-[78%] w-[60%]'}`} />
-                <div className="relative">
-                  <div className="text-lg sm:text-xl font-extrabold leading-tight" style={{ fontStretch: '90%' }}>{C.catName(c)}</div>
-                  <div className="text-xs text-muted">{counts[c.id]} styles</div>
+              <button key={id} onClick={() => go('shop', id)} className={`group relative rounded-[22px] overflow-hidden text-start bg-card ${span}`}>
+                <ProductImage k={img} alt="" className="[&_img]:duration-700 [&_img]:group-hover:scale-[1.07]" />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-transparent" />
+                <div className="absolute inset-x-0 bottom-0 p-4 flex items-end justify-between text-white">
+                  <div><div className="text-lg sm:text-2xl font-extrabold leading-tight" style={{ fontStretch: '95%' }}>{C.catName(c)}</div><div className="text-xs text-white/80">{C.inCat(id).length} styles</div></div>
+                  <span className="h-10 w-10 rounded-full bg-white text-black grid place-items-center group-hover:bg-accent group-hover:text-white transition"><ArrowUpRight size={17} /></span>
                 </div>
-                <span className="absolute bottom-3 start-3 h-9 w-9 rounded-full bg-bg grid place-items-center group-hover:bg-accent group-hover:text-accent-ink transition"><ArrowUpRight size={16} /></span>
               </button>
             )
           })}
         </div>
       </section>
 
-      <Rail items={C.byTag('trending')} look="runway" title={<h2 className="text-4xl sm:text-5xl font-black uppercase" style={{ fontStretch: '110%' }}>{t('trending')}</h2>} />
+      <Rail items={C.byTag('trending')} look="runway" title={<h2 className="text-4xl sm:text-5xl font-black uppercase" style={{ fontStretch: '110%' }}>Trending now</h2>} />
+
+      {/* SHOP BY VIBE */}
+      <section className="max-w-[1400px] mx-auto px-4 sm:px-6 py-12">
+        <div className="flex flex-wrap items-end justify-between gap-4 mb-8">
+          <h2 className="text-4xl sm:text-5xl font-black uppercase" style={{ fontStretch: '110%' }}>Shop by vibe</h2>
+          <div className="flex gap-2 overflow-x-auto no-scrollbar" role="tablist">
+            {VIBES.map((v) => <button key={v.id} role="tab" aria-selected={vibe === v.id} onClick={() => setVibe(v.id)} className={`h-11 px-5 rounded-full text-sm font-semibold whitespace-nowrap transition ${vibe === v.id ? 'bg-accent text-accent-ink' : 'bg-card hover:bg-line'}`}>{v.label}</button>)}
+          </div>
+        </div>
+        <style>{'@keyframes fadein{from{opacity:0;transform:translateY(12px)}}'}</style>
+        <div key={vibe} className="grid grid-cols-2 md:grid-cols-4 gap-x-4 gap-y-8 animate-[fadein_.45s_ease]">
+          {vibeList.map((p) => <ProductCard key={p.id} p={p} name={C.name(p)} rating={C.rating(p.id)} look="runway" />)}
+        </div>
+      </section>
 
       {/* DROP COUNTDOWN */}
-      <section className="max-w-[1400px] mx-auto px-4 sm:px-6 py-10">
-        <div className="rounded-[28px] bg-ink text-bg p-6 sm:p-12 grid md:grid-cols-[1.2fr_1fr] gap-8 items-center overflow-hidden relative">
-          <div>
-            <div className="inline-flex items-center gap-2 text-xs font-bold uppercase text-accent"><Zap size={14} />Next drop</div>
+      <section className="max-w-[1400px] mx-auto px-4 sm:px-6 py-12">
+        <div className="rounded-[28px] bg-[#0b0b0c] text-white overflow-hidden grid md:grid-cols-[1.1fr_1fr]">
+          <div className="p-7 sm:p-12 flex flex-col justify-center">
+            <div className="inline-flex items-center gap-2 text-xs font-bold uppercase text-accent"><Zap size={14} />Next drop · Friday 8pm</div>
             <h2 className="text-4xl sm:text-6xl font-black uppercase leading-[.9] mt-3" style={{ fontStretch: '115%' }}>The Night<br />Collection</h2>
-            <p className="opacity-70 mt-4 max-w-md">Heels, ankle boots and evening dresses. Members get first access on WhatsApp.</p>
-            <div className="mt-6"><Countdown /></div>
-            <button className="btn btn-accent !rounded-full mt-6" onClick={() => ui.open('auth', { authMode: 'signup' })}>Get early access</button>
+            <p className="text-white/65 mt-4 max-w-md">Evening dresses, ankle boots and statement heels. Members get first access.</p>
+            <div className="flex gap-2 mt-7">{[[cd.d, 'days'], [cd.h, 'hrs'], [cd.m, 'min'], [cd.s, 'sec']].map(([v, l]) => (
+              <div key={l} className="w-[68px] sm:w-20 py-3 rounded-2xl bg-white/10 text-center"><div className="text-3xl sm:text-4xl font-black tabular-nums" style={{ fontStretch: '75%' }}>{pad(v)}</div><div className="text-[11px] text-white/55 uppercase">{l}</div></div>
+            ))}</div>
+            <button className="btn btn-accent !rounded-full mt-7 self-start !px-7" onClick={() => ui.open('auth', { authMode: 'signup' })}>Get early access</button>
           </div>
-          <div className="relative h-72 sm:h-96">
-            {['shoes-43', 'dress-46', 'shoes-21'].map((k, n) => (
-              <PImg key={k} k={k} alt="" className="absolute object-contain product-shadow" style={{ insetInlineStart: `${[0, 30, 58][n]}%`, top: `${[20, 0, 30][n]}%`, width: `${[44, 46, 40][n]}%`, height: `${[70, 100, 60][n]}%` }} />
-            ))}
+          <div className="grid grid-cols-2 gap-1 min-h-[360px]">
+            <div className="relative"><ProductImage k="m:d02-1" alt="" /></div>
+            <div className="grid grid-rows-2 gap-1"><div className="relative"><ProductImage k="m:d13-1" alt="" /></div><div className="relative bg-[#1a1a1c]"><ProductImage k="shoes-43" alt="" className="!bg-[#1a1a1c]" /></div></div>
           </div>
         </div>
       </section>
 
-      {/* TRY-ON */}
-      <section className="max-w-[1400px] mx-auto px-4 sm:px-6 py-16 grid md:grid-cols-3 gap-3">
-        {[[ScanLine, 'Body-aware', 'The AI finds your wrist, feet, face and shoulders in a photo or live camera.'], [Box, 'Rotate your look', 'Your try-on becomes 3D: drag to see the side and back.'], [Sparkles, 'Private by design', 'Runs in your browser. Your photo never leaves your phone.']].map(([I, h, p]) => (
-          <Reveal key={h} className="rounded-[22px] border border-line p-6">
-            <I size={26} className="text-accent" />
-            <div className="text-2xl font-extrabold mt-4" style={{ fontStretch: '90%' }}>{h}</div>
-            <p className="text-muted mt-2">{p}</p>
+      {/* SPLIT FEATURE */}
+      <section className="max-w-[1400px] mx-auto px-4 sm:px-6 py-12 grid md:grid-cols-2 gap-3">
+        {[['m:mt08-2', 'Men', 'Heavyweight tees from Rs 1,990', 'men'], ['m:wj11-2', 'Denim', 'Seven fits. One perfect pair.', 'denim-w']].map(([img, h, sub, to]) => (
+          <Reveal key={h}>
+            <button onClick={() => go('shop', to)} className="group relative w-full aspect-[4/5] sm:aspect-[5/6] rounded-[24px] overflow-hidden text-start">
+              <ProductImage k={img} alt="" className="[&_img]:duration-700 [&_img]:group-hover:scale-105" />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/5 to-transparent" />
+              <div className="absolute bottom-0 inset-x-0 p-6 sm:p-9 text-white">
+                <div className="text-5xl sm:text-7xl font-black uppercase leading-none" style={{ fontStretch: '120%' }}>{h}</div>
+                <div className="flex items-center justify-between mt-3"><span className="text-white/80">{sub}</span><span className="h-12 w-12 rounded-full bg-accent grid place-items-center group-hover:scale-110 transition"><ArrowUpRight size={20} /></span></div>
+              </div>
+            </button>
           </Reveal>
         ))}
-        <button onClick={() => ui.set({ tryOn: byImg(C, 'r-sunglasses')?.id })} className="md:col-span-3 btn btn-primary !rounded-full !min-h-14 text-base"><Sparkles size={18} />Try the Horizon Shades on now</button>
       </section>
 
-      <section className="max-w-[1400px] mx-auto px-4 sm:px-6 py-10">
+      <section className="max-w-[1400px] mx-auto px-4 sm:px-6 py-12">
         <div className="flex items-end justify-between mb-6">
-          <h2 className="text-4xl sm:text-5xl font-black uppercase" style={{ fontStretch: '110%' }}>{t('newIn')}</h2>
-          <button className="btn btn-ghost !rounded-full" onClick={() => go('shop', 'new')}>{t('seeAll')} <ArrowUpRight size={16} /></button>
+          <h2 className="text-4xl sm:text-5xl font-black uppercase" style={{ fontStretch: '110%' }}>New in</h2>
+          <button className="btn btn-ghost !rounded-full" onClick={() => go('shop', 'new')}>See all <ArrowUpRight size={16} /></button>
         </div>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-x-4 gap-y-8">
           {C.byTag('new').slice(0, 8).map((p) => <ProductCard key={p.id} p={p} name={C.name(p)} rating={C.rating(p.id)} look="runway" />)}
