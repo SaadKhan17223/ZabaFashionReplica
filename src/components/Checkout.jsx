@@ -70,7 +70,7 @@ export default function Checkout() {
     const order = db.createOrder({
       customer: { name: f.name.trim(), email: f.email.trim().toLowerCase(), phone: f.phone.trim(), userEmail: user?.email || null },
       address: { street: f.street.trim(), city: f.city, notes: f.notes.trim(), lat: pin?.lat || null, lng: pin?.lng || null },
-      items: tot.items.map((l) => ({ productId: l.product.id, name: l.product.name.en, sku: l.product.sku, size: l.size, qty: l.qty, price: l.product.price, image: l.product.images[0] })),
+      items: tot.items.map((l) => ({ productId: l.product.id, variantId: l.variant.id, color: l.variant.name, name: l.product.name.en, sku: l.product.sku, size: l.size, qty: l.qty, price: l.product.price, image: l.variant.images[0] })),
       subtotal: tot.subtotal, discount: tot.discount, coupon: coupon?.code || null, shipping: tot.shipping, total: tot.total,
       payment: f.pay, paymentLabel: { cod: 'Cash on delivery', card: 'Card (on delivery terminal)', bank: 'Bank transfer' }[f.pay],
       currency: ui.currency, rates: db.settings.currencyRates,
@@ -127,9 +127,9 @@ export default function Checkout() {
           <ul className="grid gap-3 max-h-72 overflow-y-auto pe-1">
             {tot.items.map((l) => (
               <li key={l.key} className="flex gap-3 items-center">
-                <div className="relative h-16 w-12 bg-bg rounded-md shrink-0"><div className="absolute inset-0 overflow-hidden rounded-md"><ProductImage k={l.product.images[0]} alt="" /></div>
+                <div className="relative h-16 w-12 bg-bg rounded-md shrink-0"><div className="absolute inset-0 overflow-hidden rounded-md"><ProductImage k={l.variant.images[0]} alt="" /></div>
                   <span className="absolute -top-1.5 -end-1.5 h-5 min-w-5 px-1 rounded-full bg-ink text-bg text-[11px] grid place-items-center">{l.qty}</span></div>
-                <div className="flex-1 min-w-0 text-sm"><div className="line-clamp-1">{C.name(l.product)}</div><div className="text-muted">{t('size')} {l.size}</div></div>
+                <div className="flex-1 min-w-0 text-sm"><div className="line-clamp-1">{C.name(l.product)}</div><div className="text-muted">{l.variant.name} · {t('size')} {l.size}</div></div>
                 <span className="price text-sm">{money(l.product.price * l.qty)}</span>
               </li>
             ))}

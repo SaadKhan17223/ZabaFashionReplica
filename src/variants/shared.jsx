@@ -80,7 +80,7 @@ export function Hotspots({ img, spots, className = '', rounded = '' }) {
               <span className="absolute inset-0 rounded-full bg-white/70 animate-ping" /><Plus size={16} className={`relative transition-transform ${open === k ? 'rotate-45' : ''}`} />
             </button>
             {open === k && (
-              <div className={`absolute top-6 ${x > 55 ? 'end-0' : 'start-0'} w-60 bg-bg text-ink rounded-[calc(var(--r)+8px)] shadow-2xl p-2.5 flex gap-3 animate-[fadeup_.2s]`}>
+              <div className={`absolute top-6 left-0 -translate-x-1/2 sm:translate-x-0 ${x > 55 ? 'sm:left-auto sm:right-0' : ''} w-[min(15rem,78vw)] bg-bg text-ink rounded-[calc(var(--r)+8px)] shadow-2xl p-2.5 flex gap-3 animate-[fadeup_.2s]`}>
                 <button className="relative h-20 w-16 shrink-0 overflow-hidden rounded-[calc(var(--r)*.6+2px)] bg-card" onClick={() => go('product', p.id)}><ProductImage k={p.images[0]} alt="" /></button>
                 <div className="min-w-0 text-sm flex flex-col">
                   <button className="font-medium leading-snug text-start line-clamp-2" onClick={() => go('product', p.id)}>{C.name(p)}</button>
@@ -111,6 +111,41 @@ export function useAddLook() {
     })
     useUI.getState().toast(`${n} pieces added — change sizes anytime in your bag`)
   }
+}
+
+/* Subtle parallax: shifts an element as it crosses the viewport (desktop only, off for reduced motion) */
+export function useParallax(speed = 0.12) {
+  const ref = useRef(null)
+  useEffect(() => {
+    const el = ref.current
+    if (!el || matchMedia('(prefers-reduced-motion: reduce)').matches || innerWidth < 768) return
+    let raf = 0
+    const on = () => {
+      cancelAnimationFrame(raf)
+      raf = requestAnimationFrame(() => {
+        const r = el.getBoundingClientRect()
+        const mid = r.top + r.height / 2 - innerHeight / 2
+        el.style.transform = `translate3d(0, ${(-mid * speed).toFixed(1)}px, 0)`
+      })
+    }
+    on(); addEventListener('scroll', on, { passive: true })
+    return () => { removeEventListener('scroll', on); cancelAnimationFrame(raf) }
+  }, [speed])
+  return ref
+}
+
+/* Image reveal wrapper: curtain-lift + settle when scrolled into view */
+export function RevealImg({ children, className = '', delay = 0 }) {
+  const ref = useRef(null)
+  const [on, setOn] = useState(false)
+  useEffect(() => {
+    const el = ref.current
+    if (!el || !('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches) return setOn(true)
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setOn(true); io.disconnect() } }, { rootMargin: '0px 0px -12% 0px' })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [])
+  return <div ref={ref} className={`reveal-img ${on ? 'on' : ''} ${className}`} style={{ transitionDelay: `${delay}ms` }}>{children}</div>
 }
 
 /* Reveal-on-scroll wrapper */

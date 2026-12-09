@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { useDB, useUI } from './store'
 import { loc } from './i18n'
+import { totalStock, variantsOf } from './variants'
 
 // Round-robin by category so lists don't show eight dresses in a row.
 function mix(list, catOf) {
@@ -31,7 +32,7 @@ export function useCatalog() {
       name: (p) => loc(p.name, lang), catName: (c) => loc(c?.name, lang),
       byTag: (t) => mix(live.filter((p) => p.tags?.includes(t)), catOf),
       inCat: (id) => live.filter((p) => p.category === id || catOf(p)?.group === id),
-      stockOf: (p) => Object.values(p.stock || {}).reduce((a, b) => a + b, 0),
+      stockOf: totalStock,
     }
   }, [products, categories, groups, reviews, lang])
 }
@@ -42,7 +43,7 @@ export function search(products, q, nameOf, catName) {
   const words = t.split(/\s+/)
   return products
     .map((p) => {
-      const hay = `${nameOf(p)} ${p.name.en} ${p.category} ${catName(p)} ${p.sku} ${(p.tags || []).join(' ')}`.toLowerCase()
+      const hay = `${nameOf(p)} ${p.name.en} ${p.category} ${catName(p)} ${p.sku} ${(p.tags || []).join(' ')} ${variantsOf(p).map((v) => v.name).join(' ')}`.toLowerCase()
       const score = words.reduce((a, w) => a + (hay.includes(w) ? (hay.startsWith(w) ? 3 : 2) : -5), 0)
       return { p, score }
     })
